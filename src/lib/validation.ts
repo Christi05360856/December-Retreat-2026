@@ -1,0 +1,140 @@
+import { z } from "zod";
+import {
+  MAX_CHILDREN,
+  REGIONS,
+  isAssemblyInRegion,
+} from "@/lib/constants";
+
+const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u;
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+export function normalizePhone(raw: string): string | null {
+  const cleaned = raw.trim().replace(/[\s\-().]/g, "");
+  if (/^0[789][01]\d{8}$/.test(cleaned)) return "+234" + cleaned.slice(1);
+  if (/^\+?234[789][01]\d{8}$/.test(cleaned)) {
+    return cleaned.startsWith("+") ? cleaned : "+" + cleaned;
+  }
+  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) return cleaned;
+  return null;
+}
+
+export function formatPhoneLocal(e164: string): string {
+  return e164.startsWith("+234") ? "0" + e164.slice(4) : e164;
+}
+
+const nameSchema = z
+  .string({ required_error: "This field is required" })
+  .transform((v) => v.trim().replace(/\s+/g, " "))
+  .pipe(
+    z
+      .string()
+      .min(1, "This field is required")
+      .max(60, "Please use 60 characters or fewer")
+      .regex(
+        NAME_PATTERN,
+        "Use letters only (spaces, hyphens and apostrophes are allowed)"
+      )
+  );
+
+const phoneSchema = z
+  .string({ required_error: "Phone number is required" })
+  .transform((v) => v.trim())
+  .pipe(z.string().min(1, "Phone number is required"))
+  .transform((v, ctx) => {
+    const normalized = normalizePhone(v);
+    if (!normalized) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Enter a valid phone number, e.g. 08012345678 or +2348012345678",
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+
+const emailSchema = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+  z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid email address")
+    .max(120, "Email is too long")
+    .optional()
+);
+
+const monthSchema = z.coerce
+  .number({ invalid_type_error: "Select a month" })
+  .int("Select a month")
+  .min(1, "Select a month")
+  .max(12, "Select a month");
+
+const daySchema = z.coerce
+  .number({ invalid_type_error: "Select a day" })
+  .int("Select a day")
+  .min(1, "Select a day")
+  .max(31, "Select a day");
+
+function monthDayIsValid(month: number, day: number): boolean {
+  return day <= DAYS_IN_MONTH[month - 1];
+}
+
+const guardianSchema = z
+  .object({
+    firstName: nameSchema,
+    lastName: nameSchema,
+    phone: phoneSchema,
+    email: emailSchema,
+    region: z.enum(REGIONS, { errorMap: () => ({ message: "Select a region" }) }),
+    assembly: z.string().min(1, "Select an assembly"),
+    dobMonth: monthSchema,
+    dobDay: daySchema,
+  })
+  .superRefine((data, ctx) => {
+    if (!monthDayIsValid(data.dobMonth, data.dobDay)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["dobDay"],
+        message: "This day does not exist in the selected month",
+      });
+    }
+    if (!isAssemblyInRegion(data.assembly, data.region)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["assembly"],
+        message: "Select an assembly that belongs to the chosen region",
+      });
+    }
+  });
+
+const childSchema = z
+  .object({
+    firstName: nameSchema,
+    lastName: nameSchema,
+    dobMonth: monthSchema,
+    dobDay: daySchema,
+  })
+  .superRefine((data, ctx) => {
+    if (!monthDayIsValid(data.dobMonth, data.dobDay)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["dobDay"],
+        message: "This day does not exist in the selected month",
+      });
+    }
+  });
+
+export const registrationSchema = z.object({
+  requestKey: z
+    .string()
+    .min(16)
+    .max(64)
+    .regex(/^[A-Za-z0-9_-]+$/),
+  guardian: guardianSchema,
+  children: z
+    .array(childSchema)
+    .max(MAX_CHILDREN, `You can register up to ${MAX_CHILDREN} children at once`)
+    .default([]),
+});
+
+export type RegistrationInput = z.infer<typeof registrationSchema>;
