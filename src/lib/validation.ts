@@ -4,6 +4,7 @@ import {
   REGIONS,
   isAssemblyInRegion,
 } from "@/lib/constants";
+import { normalizeNameKey } from "@/lib/ids";
 
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u;
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -124,17 +125,37 @@ const childSchema = z
     }
   });
 
-export const registrationSchema = z.object({
-  requestKey: z
-    .string()
-    .min(16)
-    .max(64)
-    .regex(/^[A-Za-z0-9_-]+$/),
-  guardian: guardianSchema,
-  children: z
-    .array(childSchema)
-    .max(MAX_CHILDREN, `You can register up to ${MAX_CHILDREN} children at once`)
-    .default([]),
-});
+export const registrationSchema = z
+  .object({
+    requestKey: z
+      .string()
+      .min(16)
+      .max(64)
+      .regex(/^[A-Za-z0-9_-]+$/),
+    guardian: guardianSchema,
+    children: z
+      .array(childSchema)
+      .max(MAX_CHILDREN, `You can register up to ${MAX_CHILDREN} children at once`)
+      .default([]),
+  })
+  .superRefine((data, ctx) => {
+    const seen = new Set<string>();
+    data.children.forEach((child, index) => {
+      const key = [
+        normalizeNameKey(child.firstName),
+        normalizeNameKey(child.lastName),
+        child.dobMonth,
+        child.dobDay,
+      ].join("|");
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["children", index, "firstName"],
+          message: "This child has already been added above.",
+        });
+      }
+      seen.add(key);
+    });
+  });
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
