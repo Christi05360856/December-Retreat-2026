@@ -15,3 +15,11 @@ export function formatParticipantId(prefix: string, sequence: number): string {
 export function formatFamilyId(prefix: string, sequence: number): string {
   return `${prefix}_FAM-${String(sequence).padStart(2, "0")}`;
 }
+
+export function normalizeNameKey(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}]/gu, "");
+}
