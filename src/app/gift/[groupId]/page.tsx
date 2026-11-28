@@ -22,14 +22,18 @@ export default async function GiftPage({
   const card = await loadFamilyCard(groupId);
   if (!card) notFound();
 
+  const hasChildren = card.children.length > 0;
+
   return (
     <main className="min-h-screen bg-gradient-to-b from-burgundy-900 to-burgundy-700 px-4 py-10">
       <div className="mx-auto w-full max-w-xl rounded-3xl bg-ivory-50 p-6 shadow-xl sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-widest text-gold-600">
           Registration saved
         </p>
-        <h1 className="mt-2 font-display text-3xl uppercase text-burgundy-800">
-          Family ID: {card.familyId}
+        <h1 className="mt-2 break-words font-display text-3xl uppercase text-burgundy-800">
+          {card.familyId
+            ? `Family ID: ${card.familyId}`
+            : `Registration ID: ${card.guardian.participantId}`}
         </h1>
 
         {card.status === "revoked" && (
@@ -40,14 +44,14 @@ export default async function GiftPage({
         )}
 
         <h2 className="mt-6 text-sm font-semibold text-ink-700">
-          Parent / guardian
+          {hasChildren ? "Parent / guardian" : "Registered"}
         </h2>
         <p className="break-words text-lg font-medium text-ink-900">
           {card.guardian.firstName} {card.guardian.lastName} ·{" "}
           {card.guardian.participantId}
         </p>
 
-        {card.children.length > 0 && (
+        {hasChildren && (
           <>
             <h2 className="mt-5 text-sm font-semibold text-ink-700">
               Children
