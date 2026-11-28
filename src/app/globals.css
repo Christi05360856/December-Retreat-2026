@@ -29,3 +29,60 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes gift-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gift-float {
+  animation: gift-float 3.2s ease-in-out infinite;
+}
+
+.gift-glow {
+  opacity: 0.5;
+  transform: scale(0.85);
+  background: radial-gradient(
+    circle,
+    rgba(255, 217, 102, 0.9) 0%,
+    rgba(247, 197, 49, 0.35) 40%,
+    rgba(247, 197, 49, 0) 70%
+  );
+  transition: opacity 700ms ease, transform 1100ms ease;
+}
+
+.gift-stage[data-open="true"] .gift-glow {
+  opacity: 1;
+  transform: scale(1.5);
+}
+
+.gift-lid {
+  transform-origin: 20% 100%;
+  transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 500ms ease 600ms;
+}
+
+.gift-stage[data-open="true"] .gift-lid {
+  transform: translate(35%, -160%) rotate(26deg);
+  opacity: 0;
+}
+
+.reveal-in {
+  animation: reveal-in 600ms ease both;
+}
