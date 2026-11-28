@@ -6,7 +6,7 @@ export interface CardPerson {
 
 export interface FamilyCard {
   groupId: string;
-  familyId: string;
+  familyId: string | null;
   status: "active" | "revoked";
   guardian: CardPerson;
   children: CardPerson[];
