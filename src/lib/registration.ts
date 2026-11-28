@@ -1,28 +1,48 @@
+import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getDb } from "@/lib/firebase-admin";
 import {
   formatFamilyId,
   formatParticipantId,
+  normalizeNameKey,
   surnameToPrefix,
 } from "@/lib/ids";
 import type { CardPerson, FamilyCard } from "@/lib/types";
 import type { RegistrationInput } from "@/lib/validation";
 
+export class RegistrationConflictError extends Error {
+  readonly code: "ALREADY_REGISTERED" | "CHILDREN_ALREADY_REGISTERED";
+  readonly childIndexes: number[];
+
+  constructor(
+    code: "ALREADY_REGISTERED" | "CHILDREN_ALREADY_REGISTERED",
+    childIndexes: number[] = []
+  ) {
+    super(code);
+    this.name = "RegistrationConflictError";
+    this.code = code;
+    this.childIndexes = childIndexes;
+  }
+}
+
+function lockId(parts: (string | number)[]): string {
+  return createHash("sha256").update(parts.join("|")).digest("hex");
+}
+
 export async function loadFamilyCard(
   groupId: string
 ): Promise<FamilyCard | null> {
   const db = getDb();
-  const groupSnap = await db.collection("groups").doc(groupId).get();
+  const [groupSnap, participantsSnap] = await Promise.all([
+    db.collection("groups").doc(groupId).get(),
+    db.collection("participants").where("groupId", "==", groupId).get(),
+  ]);
+
   if (!groupSnap.exists) return null;
   const group = groupSnap.data();
   if (!group) return null;
 
-  const snap = await db
-    .collection("participants")
-    .where("groupId", "==", groupId)
-    .get();
-
-  const people = snap.docs
+  const people = participantsSnap.docs
     .map((d) => d.data())
     .sort((a, b) => Number(a.sequence) - Number(b.sequence));
 
@@ -37,12 +57,14 @@ export async function loadFamilyCard(
 
   return {
     groupId,
-    familyId: String(group.familyId),
+    familyId: group.familyId ? String(group.familyId) : null,
     status: group.status === "revoked" ? "revoked" : "active",
     guardian: toPerson(guardian),
     children: people.filter((p) => p.type === "child").map(toPerson),
   };
 }
+
+type TransactionResult = { groupId: string; card: FamilyCard | null };
 
 export async function createRegistration(
   input: RegistrationInput
@@ -50,6 +72,7 @@ export async function createRegistration(
   const db = getDb();
   const { guardian, children, requestKey } = input;
   const prefix = surnameToPrefix(guardian.lastName);
+  const hasChildren = children.length > 0;
 
   const requestRef = db.collection("requests").doc(requestKey);
   const participantCounterRef = db
@@ -57,26 +80,70 @@ export async function createRegistration(
     .doc(`participant_${prefix}`);
   const familyCounterRef = db.collection("counters").doc(`family_${prefix}`);
 
-  const groupId = await db.runTransaction(
-    async (tx) => {
-      const [requestSnap, participantCounter, familyCounter] =
-        await Promise.all([
-          tx.get(requestRef),
-          tx.get(participantCounterRef),
-          tx.get(familyCounterRef),
-        ]);
+  const guardianLockId = lockId([
+    "adult",
+    normalizeNameKey(guardian.firstName),
+    normalizeNameKey(guardian.lastName),
+    guardian.phone,
+  ]);
+  const guardianLockRef = db.collection("uniques").doc(guardianLockId);
+
+  const childLocks = children.map((child) => {
+    const id = lockId([
+      "child",
+      normalizeNameKey(child.firstName),
+      normalizeNameKey(child.lastName),
+      child.dobMonth,
+      child.dobDay,
+    ]);
+    return { id, ref: db.collection("uniques").doc(id) };
+  });
+
+  const result = await db.runTransaction(
+    async (tx): Promise<TransactionResult> => {
+      const refs = [
+        requestRef,
+        participantCounterRef,
+        guardianLockRef,
+        ...childLocks.map((lock) => lock.ref),
+      ];
+      if (hasChildren) refs.push(familyCounterRef);
+
+      const snaps = await tx.getAll(...refs);
+      const requestSnap = snaps[0];
+      const participantCounter = snaps[1];
+      const guardianLockSnap = snaps[2];
+      const childLockSnaps = snaps.slice(3, 3 + children.length);
+      const familyCounter = hasChildren ? snaps[3 + children.length] : undefined;
 
       if (requestSnap.exists) {
-        return String(requestSnap.data()?.groupId);
+        return { groupId: String(requestSnap.data()?.groupId), card: null };
+      }
+
+      if (guardianLockSnap.exists) {
+        throw new RegistrationConflictError("ALREADY_REGISTERED");
+      }
+
+      const duplicateChildren = childLockSnaps.flatMap((snap, index) =>
+        snap.exists ? [index] : []
+      );
+      if (duplicateChildren.length > 0) {
+        throw new RegistrationConflictError(
+          "CHILDREN_ALREADY_REGISTERED",
+          duplicateChildren
+        );
       }
 
       const firstSequence = Number(participantCounter.data()?.next ?? 1);
-      const familySequence = Number(familyCounter.data()?.next ?? 1);
-      const familyId = formatFamilyId(prefix, familySequence);
+      const familySequence = Number(familyCounter?.data()?.next ?? 1);
+      const familyId = hasChildren
+        ? formatFamilyId(prefix, familySequence)
+        : null;
 
       const groupRef = db.collection("groups").doc();
       const guardianRef = db.collection("participants").doc();
       const createdAt = FieldValue.serverTimestamp();
+      const guardianParticipantId = formatParticipantId(prefix, firstSequence);
 
       const shared = {
         groupId: groupRef.id,
@@ -99,7 +166,7 @@ export async function createRegistration(
 
       tx.set(guardianRef, {
         ...shared,
-        participantId: formatParticipantId(prefix, firstSequence),
+        participantId: guardianParticipantId,
         sequence: firstSequence,
         type: "adult",
         firstName: guardian.firstName,
@@ -109,13 +176,19 @@ export async function createRegistration(
         dobMonth: guardian.dobMonth,
         dobDay: guardian.dobDay,
         guardianRef: null,
+        lockId: guardianLockId,
       });
+      tx.set(guardianLockRef, { groupId: groupRef.id, createdAt });
 
+      const cardChildren: CardPerson[] = [];
       children.forEach((child, index) => {
         const sequence = firstSequence + 1 + index;
+        const participantId = formatParticipantId(prefix, sequence);
+        const lock = childLocks[index];
+
         tx.set(db.collection("participants").doc(), {
           ...shared,
-          participantId: formatParticipantId(prefix, sequence),
+          participantId,
           sequence,
           type: "child",
           firstName: child.firstName,
@@ -125,21 +198,46 @@ export async function createRegistration(
           dobMonth: child.dobMonth,
           dobDay: child.dobDay,
           guardianRef: guardianRef.id,
+          lockId: lock.id,
+        });
+        tx.set(lock.ref, { groupId: groupRef.id, createdAt });
+
+        cardChildren.push({
+          participantId,
+          firstName: child.firstName,
+          lastName: child.lastName,
         });
       });
 
       tx.set(participantCounterRef, {
         next: firstSequence + 1 + children.length,
       });
-      tx.set(familyCounterRef, { next: familySequence + 1 });
+      if (hasChildren) {
+        tx.set(familyCounterRef, { next: familySequence + 1 });
+      }
       tx.set(requestRef, { groupId: groupRef.id, createdAt });
 
-      return groupRef.id;
+      return {
+        groupId: groupRef.id,
+        card: {
+          groupId: groupRef.id,
+          familyId,
+          status: "active",
+          guardian: {
+            participantId: guardianParticipantId,
+            firstName: guardian.firstName,
+            lastName: guardian.lastName,
+          },
+          children: cardChildren,
+        },
+      };
     },
     { maxAttempts: 10 }
   );
 
-  const card = await loadFamilyCard(groupId);
+  if (result.card) return result.card;
+
+  const card = await loadFamilyCard(result.groupId);
   if (!card) throw new Error("Registration saved but could not be loaded");
   return card;
 }
