@@ -28,6 +28,7 @@ const STEP_TITLES: Record<Step, string> = {
   review: "Review & confirm",
 };
 const DRAFT_KEY = "lcdai:registration-draft";
+const REQUEST_KEY_STORE = "lcdai:registration-request";
 const PLACEHOLDER_KEY = "0000000000000000";
 
 interface ApiResponse {
@@ -82,6 +83,38 @@ function buildPayload(form: FormState, requestKey: string) {
           }))
         : [],
   };
+}
+
+function getRequestKey(fingerprint: string): string {
+  try {
+    const raw = sessionStorage.getItem(REQUEST_KEY_STORE);
+    if (raw) {
+      const saved = JSON.parse(raw) as {
+        key?: string;
+        fingerprint?: string;
+      } | null;
+      if (
+        saved &&
+        saved.fingerprint === fingerprint &&
+        typeof saved.key === "string" &&
+        saved.key.length >= 16
+      ) {
+        return saved.key;
+      }
+    }
+  } catch {
+    // Storage is optional.
+  }
+  const key = randomKey();
+  try {
+    sessionStorage.setItem(
+      REQUEST_KEY_STORE,
+      JSON.stringify({ key, fingerprint })
+    );
+  } catch {
+    // Storage is optional.
+  }
+  return key;
 }
 
 function validateForm(form: FormState): FieldErrors {
@@ -141,10 +174,10 @@ export function RegistrationFlow() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
-  const requestKeyRef = useRef<string>(randomKey());
   const submittingRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -244,7 +277,6 @@ export function RegistrationFlow() {
     }
     setErrors({});
     setSubmitError(null);
-    requestKeyRef.current = randomKey();
     setStep("review");
   }
 
@@ -265,11 +297,13 @@ export function RegistrationFlow() {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
+    setSlow(false);
     setSubmitError(null);
 
     let navigating = false;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
+    const abortTimer = setTimeout(() => controller.abort(), 40000);
+    const slowTimer = setTimeout(() => setSlow(true), 8000);
 
     try {
       const found = validateForm(form);
@@ -278,10 +312,13 @@ export function RegistrationFlow() {
         return;
       }
 
+      const fingerprint = JSON.stringify(buildPayload(form, ""));
+      const requestKey = getRequestKey(fingerprint);
+
       const response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildPayload(form, requestKeyRef.current)),
+        body: JSON.stringify(buildPayload(form, requestKey)),
         signal: controller.signal,
       });
       const data = (await response.json().catch(() => null)) as
@@ -292,6 +329,7 @@ export function RegistrationFlow() {
         navigating = true;
         try {
           sessionStorage.removeItem(DRAFT_KEY);
+          sessionStorage.removeItem(REQUEST_KEY_STORE);
         } catch {
           // Ignore.
         }
@@ -299,10 +337,10 @@ export function RegistrationFlow() {
         return;
       }
 
-      if (response.status === 422 && Array.isArray(data?.issues)) {
-        const serverErrors = toErrors(data.issues);
+      const issues = data?.issues;
+      if (Array.isArray(issues)) {
         const mappable = pickErrors(
-          serverErrors,
+          toErrors(issues),
           (k) => isGuardianKey(k) || isChildrenKey(k)
         );
         if (Object.keys(mappable).length > 0) {
@@ -317,13 +355,15 @@ export function RegistrationFlow() {
       );
     } catch {
       setSubmitError(
-        "Network problem. Your details are still on this page. Please check your connection and tap Confirm & Register again."
+        "Network problem. Your details are still on this page. Please check your connection and tap Confirm & Register again. This will not create a duplicate."
       );
     } finally {
-      clearTimeout(timeout);
+      clearTimeout(abortTimer);
+      clearTimeout(slowTimer);
       if (!navigating) {
         submittingRef.current = false;
         setSubmitting(false);
+        setSlow(false);
       }
     }
   }
@@ -398,13 +438,26 @@ export function RegistrationFlow() {
       )}
 
       {step === "review" && (
-        <ReviewStep
-          form={form}
-          submitting={submitting}
-          error={submitError}
-          onEdit={editDetails}
-          onConfirm={confirmAndRegister}
-        />
+        <>
+          <ReviewStep
+            form={form}
+            submitting={submitting}
+            error={submitError}
+            onEdit={editDetails}
+            onConfirm={confirmAndRegister}
+          />
+          {submitting && slow && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-4 rounded-xl bg-gold-400/20 p-3 text-sm text-ink-900"
+            >
+              Still saving… the network is slow. Please don’t close this page.
+              If it stops, just tap Confirm & Register again. It will not create
+              a duplicate.
+            </p>
+          )}
+        </>
       )}
     </form>
   );
