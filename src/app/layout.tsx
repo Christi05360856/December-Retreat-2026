@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Oswald } from "next/font/google";
+import { Dancing_Script, Inter, Oswald } from "next/font/google";
 import "./globals.css";
 import { EVENT } from "@/lib/constants";
 
@@ -12,6 +12,13 @@ const display = Oswald({
 const body = Inter({
   subsets: ["latin"],
   variable: "--font-body",
+  display: "swap",
+});
+
+const script = Dancing_Script({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-script",
   display: "swap",
 });
 
@@ -35,7 +42,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html
+      lang="en"
+      className={`${display.variable} ${body.variable} ${script.variable}`}
+    >
       <body className="font-body antialiased">{children}</body>
     </html>
   );
