@@ -1,0 +1,879 @@
+/* =====================================================================
+   Gift experience styles (gift box, snow, reveal, registration card)
+   ===================================================================== */
+
+/* ---------- Gift box ---------- */
+
+.gb-stage {
+  position: relative;
+  width: 272px;
+  height: 272px;
+  margin: 0 auto;
+}
+
+.gb-glow {
+  position: absolute;
+  left: 50%;
+  top: 124px;
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 217, 102, 0.85) 0%,
+    rgba(247, 197, 49, 0.35) 38%,
+    rgba(247, 197, 49, 0) 68%
+  );
+  opacity: 0.3;
+  transform: scale(0.7);
+  z-index: 1;
+  animation: gb-glow-idle 3.2s ease-in-out infinite;
+}
+
+.gb-beams {
+  position: absolute;
+  left: 50%;
+  top: 124px;
+  width: 360px;
+  height: 360px;
+  margin: -180px 0 0 -180px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 226, 140, 0.6) 0deg 6deg,
+    rgba(255, 226, 140, 0) 6deg 20deg
+  );
+  -webkit-mask-image: radial-gradient(
+    circle,
+    #000 0%,
+    rgba(0, 0, 0, 0.6) 35%,
+    transparent 68%
+  );
+  mask-image: radial-gradient(
+    circle,
+    #000 0%,
+    rgba(0, 0, 0, 0.6) 35%,
+    transparent 68%
+  );
+  opacity: 0;
+  z-index: 0;
+}
+
+.gb-shadow {
+  position: absolute;
+  left: 36px;
+  bottom: 14px;
+  width: 200px;
+  height: 26px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0.5),
+    rgba(0, 0, 0, 0) 70%
+  );
+  z-index: 2;
+}
+
+.gb-box {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  transform-origin: 50% 100%;
+  animation: gb-bob 3.2s ease-in-out infinite;
+}
+
+.gb-inside {
+  position: absolute;
+  left: 52px;
+  bottom: 128px;
+  width: 168px;
+  height: 26px;
+  z-index: 1;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    #fff0b8 0%,
+    #f7c531 38%,
+    #7a0a1c 88%
+  );
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+}
+
+/* mini card that rises out of the box */
+.gb-card {
+  position: absolute;
+  left: 76px;
+  bottom: 136px;
+  width: 120px;
+  height: 84px;
+  z-index: 2;
+  padding: 12px 12px 0;
+  border-radius: 8px;
+  background: #fffefa;
+  box-shadow: 6px 6px 0 #c41e36, 0 8px 16px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(34px) scale(0.6);
+}
+
+.gb-card-logo {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  border: 3px solid #1f3b8a;
+  background: #fff;
+}
+
+.gb-card-line {
+  display: block;
+  height: 5px;
+  margin: 0 auto 6px;
+  width: 78%;
+  border-radius: 3px;
+  background: #e9d9b0;
+}
+
+.gb-card-line--short {
+  width: 48%;
+  background: #f0c9cf;
+}
+
+/* box body (front face) */
+.gb-body {
+  position: absolute;
+  left: 52px;
+  bottom: 30px;
+  width: 168px;
+  height: 100px;
+  z-index: 3;
+  border-radius: 0 0 8px 8px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.22) 1.6px, transparent 2.2px)
+      0 0 / 16px 16px,
+    linear-gradient(
+      90deg,
+      #7e0c1e 0%,
+      #b01a2e 18%,
+      #c21f36 50%,
+      #b01a2e 82%,
+      #7e0c1e 100%
+    );
+  box-shadow: inset 0 -12px 18px rgba(0, 0, 0, 0.3),
+    inset 0 8px 10px rgba(0, 0, 0, 0.2);
+}
+
+.gb-body-ribbon,
+.gb-lid-front-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 26px;
+  margin-left: -13px;
+  background: linear-gradient(
+    90deg,
+    #a8740a 0%,
+    #f2c94c 28%,
+    #ffeaa6 50%,
+    #f2c94c 72%,
+    #a8740a 100%
+  );
+  box-shadow: 0 0 0 1px rgba(90, 50, 0, 0.35),
+    inset 0 -8px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* lid: top face + front face, hinged at the back edge */
+.gb-lid {
+  position: absolute;
+  left: 44px;
+  bottom: 120px;
+  width: 184px;
+  height: 58px;
+  z-index: 6;
+  transform-origin: 50% 0;
+}
+
+.gb-lid-top {
+  position: relative;
+  height: 20px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.25) 1.6px, transparent 2.2px)
+      0 0 / 16px 16px,
+    linear-gradient(180deg, #e04058, #c91f37);
+  clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
+}
+
+.gb-lid-top-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 26px;
+  margin-left: -13px;
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, #c98a0a, #ffe08a 50%, #c98a0a);
+}
+
+.gb-lid-front {
+  position: relative;
+  height: 38px;
+  border-radius: 0 0 4px 4px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.22) 1.6px, transparent 2.2px)
+      0 0 / 16px 16px,
+    linear-gradient(
+      90deg,
+      #7e0c1e 0%,
+      #b8203a 18%,
+      #cc2540 50%,
+      #b8203a 82%,
+      #7e0c1e 100%
+    );
+  box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.28),
+    0 6px 10px rgba(0, 0, 0, 0.3);
+}
+
+.gb-lid-front-ribbon {
+  width: 28px;
+  margin-left: -14px;
+}
+
+/* bow */
+.gb-bow {
+  position: absolute;
+  left: 50%;
+  bottom: 127px;
+  width: 112px;
+  margin-left: -56px;
+  z-index: 8;
+  transform-origin: 50% 85%;
+  animation: gb-bow-wiggle 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+}
+
+.gb-bow svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* gift tag */
+.gb-tag {
+  position: absolute;
+  left: 50%;
+  margin-left: 36px;
+  bottom: 124px;
+  z-index: 7;
+  width: 44px;
+  padding: 4px 0 3px;
+  text-align: center;
+  font-family: var(--font-script, cursive), cursive;
+  font-size: 13px;
+  line-height: 1;
+  color: #8c1224;
+  background: #fff6e3;
+  border: 1.5px solid #e9a912;
+  border-radius: 3px;
+  transform-origin: 0 0;
+  animation: gb-swing 2.6s ease-in-out infinite;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.3);
+}
+
+.gb-tag::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: -13px;
+  width: 1.5px;
+  height: 14px;
+  background: #e9a912;
+  transform: rotate(-24deg);
+  transform-origin: bottom;
+}
+
+/* sparkles */
+.gb-spark,
+.gb-twinkle {
+  position: absolute;
+  width: var(--s, 12px);
+  height: var(--s, 12px);
+  background: linear-gradient(135deg, #fff6cf, #f7c531);
+  clip-path: polygon(
+    50% 0,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+  opacity: 0;
+}
+
+.gb-spark {
+  left: 50%;
+  top: 124px;
+  margin: calc(var(--s, 12px) / -2) 0 0 calc(var(--s, 12px) / -2);
+  z-index: 9;
+}
+
+.gb-twinkle {
+  z-index: 4;
+  animation: gb-twinkle 2.6s ease-in-out var(--d, 0s) infinite;
+}
+
+/* ----- opening sequence (about 2.9 seconds) ----- */
+
+.gb-stage[data-state="opening"] .gb-box {
+  animation: gb-shake 0.75s ease-in-out 1 both;
+}
+
+.gb-stage[data-state="opening"] .gb-bow {
+  animation: gb-bow-pop 0.85s cubic-bezier(0.3, 1.3, 0.5, 1) 0.55s forwards;
+}
+
+.gb-stage[data-state="opening"] .gb-tag {
+  animation: gb-tag-drop 0.7s ease-in 0.55s forwards;
+}
+
+.gb-stage[data-state="opening"] .gb-lid {
+  animation: gb-lid-open 1s cubic-bezier(0.3, 0.1, 0.25, 1) 0.9s forwards;
+}
+
+.gb-stage[data-state="opening"] .gb-glow {
+  animation: gb-glow-open 1.7s ease-out 1s forwards;
+}
+
+.gb-stage[data-state="opening"] .gb-beams {
+  animation: gb-beams-in 1s ease-out 1s forwards,
+    gb-spin 16s linear 1s infinite;
+}
+
+.gb-stage[data-state="opening"] .gb-spark {
+  animation: gb-spark-fly 1.5s ease-out var(--d, 1s) forwards;
+}
+
+.gb-stage[data-state="opening"] .gb-twinkle {
+  animation: none;
+  opacity: 0;
+}
+
+.gb-stage[data-state="opening"] .gb-card {
+  animation: gb-card-rise 1.15s cubic-bezier(0.2, 0.9, 0.25, 1.08) 1.5s
+    forwards;
+}
+
+@keyframes gb-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes gb-bow-wiggle {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes gb-swing {
+  0%,
+  100% {
+    transform: rotate(7deg);
+  }
+  50% {
+    transform: rotate(-7deg);
+  }
+}
+
+@keyframes gb-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes gb-glow-idle {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.68);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.76);
+  }
+}
+
+@keyframes gb-shake {
+  0% {
+    transform: translateX(0) rotate(0);
+  }
+  10% {
+    transform: translateX(-6px) rotate(-2.4deg);
+  }
+  24% {
+    transform: translateX(6px) rotate(2.4deg);
+  }
+  38% {
+    transform: translateX(-6px) rotate(-2deg);
+  }
+  52% {
+    transform: translateX(5px) rotate(1.6deg);
+  }
+  68% {
+    transform: scale(1.05, 0.95);
+  }
+  84% {
+    transform: scale(0.98, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes gb-bow-pop {
+  0% {
+    transform: translateY(0) rotate(0) scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(-70px) rotate(14deg) scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100px) rotate(30deg) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes gb-tag-drop {
+  to {
+    transform: translateY(46px) rotate(34deg);
+    opacity: 0;
+  }
+}
+
+@keyframes gb-lid-open {
+  0% {
+    transform: perspective(620px) rotateX(0) translateY(0);
+    opacity: 1;
+  }
+  22% {
+    transform: perspective(620px) rotateX(5deg) translateY(2px);
+    opacity: 1;
+  }
+  70% {
+    transform: perspective(620px) rotateX(-112deg) translateY(-14px);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(620px) rotateX(-126deg) translateY(-26px);
+    opacity: 0;
+  }
+}
+
+@keyframes gb-glow-open {
+  0% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes gb-beams-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gb-spark-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2) rotate(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1) rotate(90deg);
+  }
+}
+
+@keyframes gb-card-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.6);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-66px) scale(1.12) rotate(-3deg);
+  }
+}
+
+/* ---------- Gentle snow ---------- */
+
+.gx-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gx-snow span {
+  position: absolute;
+  top: -12px;
+  left: var(--l);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  opacity: var(--o);
+  animation: gx-fall var(--t) linear var(--d) infinite;
+}
+
+@keyframes gx-fall {
+  to {
+    transform: translate3d(var(--dx), 108vh, 0);
+  }
+}
+
+/* ---------- Reveal page ---------- */
+
+@keyframes gx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gx-rise {
+  animation: gx-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes gx-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(60px) scale(0.78) rotate(-5deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.03) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gx-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+.gx-card-wrap {
+  position: relative;
+}
+
+.gx-card-glow {
+  position: absolute;
+  inset: -34px -10px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 217, 102, 0.55) 0%,
+    rgba(255, 217, 102, 0) 66%
+  );
+  pointer-events: none;
+}
+
+.gx-card-frame {
+  position: relative;
+  max-width: 360px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 0 0 2px #e9a912, 0 22px 44px rgba(0, 0, 0, 0.5);
+  animation: gx-card-in 1s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.gx-card-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  animation: gx-shine 1.4s ease 0.9s 1 forwards;
+}
+
+/* ---------- Registration card ---------- */
+
+.rc-wrap {
+  position: relative;
+  box-sizing: border-box;
+  padding: 46px 30px 34px 30px;
+  text-align: left;
+  color: #1f1417;
+  font-family: var(--font-body), system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(255, 217, 102, 0.2), transparent 55%),
+    linear-gradient(180deg, #4a0a12 0%, #6b0e1b 52%, #8c1224 100%);
+}
+
+.rc-snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.6) 1.4px, transparent 2px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.35) 1px, transparent 1.6px);
+  background-size: 46px 46px, 31px 31px;
+  background-position: 0 0, 14px 20px;
+}
+
+.rc-stack {
+  position: relative;
+}
+
+.rc-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #d4243d, #a8142b);
+  transform: translate(10px, 10px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.rc-paper {
+  position: relative;
+  padding: 22px 22px 16px;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, #fffefb 0%, #fff9ec 100%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.rc-decor {
+  position: absolute;
+  left: -26px;
+  top: -32px;
+  width: 112px;
+  height: auto;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.28));
+}
+
+.rc-head {
+  margin-left: 84px;
+  min-height: 84px;
+  text-align: center;
+}
+
+.rc-logo {
+  display: block;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #f1dfb0;
+}
+
+.rc-church {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b0e1b;
+}
+
+.rc-body {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.rc-name {
+  margin: 0;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #6b0e1b;
+  overflow-wrap: anywhere;
+}
+
+.rc-name--md {
+  font-size: 25px;
+}
+
+.rc-name--sm {
+  font-size: 20px;
+}
+
+.rc-label {
+  margin: 14px 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7a6a6f;
+}
+
+.rc-label--left {
+  margin: 0;
+  text-align: left;
+  letter-spacing: 0.12em;
+}
+
+.rc-label--gap {
+  margin-top: 8px;
+}
+
+.rc-id {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 16px;
+  border: 1.5px solid #e9a912;
+  border-radius: 999px;
+  background: #fff3d2;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  color: #8c1224;
+  overflow-wrap: anywhere;
+}
+
+.rc-id--md {
+  font-size: 19px;
+}
+
+.rc-id--sm {
+  font-size: 15px;
+}
+
+.rc-id--xs {
+  padding: 5px 12px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.rc-family {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed #e6d4a2;
+}
+
+.rc-kids {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.rc-kids li {
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(31, 20, 23, 0.08);
+}
+
+.rc-kids li:last-child {
+  border-bottom: 0;
+}
+
+.rc-kid-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1f1417;
+  overflow-wrap: anywhere;
+}
+
+.rc-kid-id {
+  display: block;
+  font-size: 11px;
+  color: #7a6a6f;
+}
+
+.rc-wish {
+  margin-top: 16px;
+}
+
+.rc-wish-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-script, cursive), cursive;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #b01a2e;
+}
+
+.rc-tree {
+  width: 20px;
+  height: 24px;
+  flex: none;
+}
+
+.rc-wish-text {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #4a3a3f;
+}
+
+.rc-foot {
+  margin: 16px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(31, 20, 23, 0.12);
+  text-align: center;
+  font-size: 11px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: rgba(74, 58, 63, 0.75);
+}
