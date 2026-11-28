@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { createRegistration } from "@/lib/registration";
+import { CONTACTS } from "@/lib/constants";
+import {
+  RegistrationConflictError,
+  createRegistration,
+} from "@/lib/registration";
 import { registrationSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -35,6 +39,34 @@ export async function POST(request: Request) {
     const card = await createRegistration(parsed.data);
     return NextResponse.json({ ok: true, card });
   } catch (error) {
+    if (error instanceof RegistrationConflictError) {
+      const adminPhone = CONTACTS[0].display;
+
+      if (error.code === "ALREADY_REGISTERED") {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: error.code,
+            error: `You are already registered with this name and phone number. To get your registration card or to correct your details, please contact the retreat administrator on ${adminPhone}.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          ok: false,
+          code: error.code,
+          error: "Some of these children are already registered.",
+          issues: error.childIndexes.map((index) => ({
+            path: `children.${index}.firstName`,
+            message: `This child is already registered. Remove this child to continue, or contact the retreat administrator on ${adminPhone}.`,
+          })),
+        },
+        { status: 409 }
+      );
+    }
+
     console.error(
       "Registration failed:",
       error instanceof Error ? error.message : "unknown error"
