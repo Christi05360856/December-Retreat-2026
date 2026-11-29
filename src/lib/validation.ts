@@ -23,9 +23,22 @@ export function formatPhoneLocal(e164: string): string {
   return e164.startsWith("+234") ? "0" + e164.slice(4) : e164;
 }
 
+/*
+  Makes every name start with a capital letter: "ade wale", "ADE WALE" and
+  "Ade Wale" all become "Ade Wale". Names typed with capitals inside
+  (like "McDonald") are left as typed. Works for hyphens and apostrophes too.
+*/
+export function formatName(value: string): string {
+  return value.replace(/[\p{L}\p{M}]+/gu, (word) => {
+    const rest = word.slice(1);
+    const mixed = /\p{Ll}/u.test(rest) && /\p{Lu}/u.test(rest);
+    return word.charAt(0).toUpperCase() + (mixed ? rest : rest.toLowerCase());
+  });
+}
+
 const nameSchema = z
   .string({ required_error: "This field is required" })
-  .transform((v) => v.trim().replace(/\s+/g, " "))
+  .transform((v) => formatName(v.trim().replace(/\s+/g, " ")))
   .pipe(
     z
       .string()
