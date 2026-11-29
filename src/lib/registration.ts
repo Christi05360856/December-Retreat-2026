@@ -7,6 +7,7 @@ import {
   normalizeNameKey,
   surnameToPrefix,
 } from "@/lib/ids";
+import { buildSearchTokens, newSortableId } from "@/lib/record-keys";
 import type { CardPerson, FamilyCard } from "@/lib/types";
 import type { RegistrationInput } from "@/lib/validation";
 
@@ -140,8 +141,8 @@ export async function createRegistration(
         ? formatFamilyId(prefix, familySequence)
         : null;
 
-      const groupRef = db.collection("groups").doc();
-      const guardianRef = db.collection("participants").doc();
+      const groupRef = db.collection("groups").doc(newSortableId());
+      const guardianRef = db.collection("participants").doc(newSortableId());
       const createdAt = FieldValue.serverTimestamp();
       const guardianParticipantId = formatParticipantId(prefix, firstSequence);
 
@@ -157,6 +158,8 @@ export async function createRegistration(
 
       tx.set(groupRef, {
         familyId,
+        kind: hasChildren ? "family" : "individual",
+        childCount: children.length,
         guardianRef: guardianRef.id,
         assembly: guardian.assembly,
         region: guardian.region,
@@ -177,6 +180,12 @@ export async function createRegistration(
         dobDay: guardian.dobDay,
         guardianRef: null,
         lockId: guardianLockId,
+        searchTokens: buildSearchTokens({
+          firstName: guardian.firstName,
+          lastName: guardian.lastName,
+          participantId: guardianParticipantId,
+          phone: guardian.phone,
+        }),
       });
       tx.set(guardianLockRef, { groupId: groupRef.id, createdAt });
 
@@ -186,7 +195,7 @@ export async function createRegistration(
         const participantId = formatParticipantId(prefix, sequence);
         const lock = childLocks[index];
 
-        tx.set(db.collection("participants").doc(), {
+        tx.set(db.collection("participants").doc(newSortableId()), {
           ...shared,
           participantId,
           sequence,
@@ -199,6 +208,11 @@ export async function createRegistration(
           dobDay: child.dobDay,
           guardianRef: guardianRef.id,
           lockId: lock.id,
+          searchTokens: buildSearchTokens({
+            firstName: child.firstName,
+            lastName: child.lastName,
+            participantId,
+          }),
         });
         tx.set(lock.ref, { groupId: groupRef.id, createdAt });
 
