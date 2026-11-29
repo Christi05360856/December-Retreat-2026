@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { formatMonthDay } from "@/lib/dates";
-import { formatPhoneLocal, normalizePhone } from "@/lib/validation";
+import { formatName, formatPhoneLocal, normalizePhone } from "@/lib/validation";
 import type { FormState } from "./form-types";
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -49,7 +49,7 @@ export function ReviewStep({
           Your details
         </h3>
         <dl className="mt-2 divide-y divide-ink-500/15">
-          <Row label="Name" value={`${g.firstName.trim()} ${g.lastName.trim()}`} />
+          <Row label="Name" value={formatName(`${g.firstName.trim()} ${g.lastName.trim()}`)} />
           <Row label="Phone" value={phoneDisplay} />
           <Row label="Email" value={g.email.trim() || "Not provided"} />
           <Row label="Region" value={g.region} />
@@ -74,7 +74,7 @@ export function ReviewStep({
             {kids.map((kid, i) => (
               <li key={kid.key} className="py-2">
                 <p className="break-words text-base font-medium text-ink-900">
-                  {i + 1}. {kid.firstName.trim()} {kid.lastName.trim()}
+                  {i + 1}. {formatName(`${kid.firstName.trim()} ${kid.lastName.trim()}`)}
                 </p>
                 <p className="text-sm text-ink-700">
                   Date of birth:{" "}
