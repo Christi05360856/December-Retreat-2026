@@ -1,6 +1,7 @@
 import "@/components/admin/admin.css";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdminNav } from "@/components/admin/AdminNav";
 import { SignOutButton } from "@/components/admin/SignOutButton";
 import { requireAdmin } from "@/lib/admin-auth";
 
@@ -25,10 +26,7 @@ export default async function PanelLayout({
           <Link href="/admin" className="ad-brand">
             LCDAI Admin
           </Link>
-          <nav aria-label="Admin" className="ad-nav">
-            <Link href="/admin">Dashboard</Link>
-            {admin.isOwner && <Link href="/admin/admins">Admins</Link>}
-          </nav>
+          <AdminNav isOwner={admin.isOwner} />
           <div className="ad-user">
             <span className="ad-user-email">{admin.email}</span>
             <SignOutButton />
