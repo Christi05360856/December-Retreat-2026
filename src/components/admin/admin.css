@@ -550,3 +550,25 @@
   font-size: 14px;
   color: #6b0e1b;
 }
+
+/* Email sign-in form */
+.ad-login-form {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 6px;
+  text-align: left;
+}
+.ad-login-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* More admin statuses */
+.ad-badge--invited {
+  background: rgba(201, 138, 10, 0.16);
+  color: #8a5a00;
+}
+.ad-badge--suspended {
+  background: rgba(74, 58, 63, 0.14);
+  color: #4a3a3f;
+}
