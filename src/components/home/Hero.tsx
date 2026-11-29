@@ -68,9 +68,9 @@ export function Hero() {
             <Link href="/register" className="hm-btn hm-btn--gold hm-btn--lg">
               Register for the Retreat
             </Link>
-            <a href="#details" className="hm-link-light">
+            <Link href="/details" className="hm-link-light">
               See event details
-            </a>
+            </Link>
           </div>
         </div>
 
