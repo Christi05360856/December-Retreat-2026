@@ -1,4 +1,3 @@
-import { FieldPath } from "firebase-admin/firestore";
 import { ASSEMBLIES, REGIONS } from "@/lib/constants";
 import { getDb } from "@/lib/firebase-admin";
 
@@ -47,9 +46,10 @@ async function countWhere(
 
 async function loadLatest(): Promise<LatestRegistration[]> {
   const db = getDb();
+  /* createdAt has an automatic index, so no manual index is needed. */
   const groups = await db
     .collection("groups")
-    .orderBy(FieldPath.documentId(), "desc")
+    .orderBy("createdAt", "desc")
     .limit(8)
     .get();
   if (groups.empty) return [];
