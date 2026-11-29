@@ -78,8 +78,8 @@ export async function createRegistration(
   const requestRef = db.collection("requests").doc(requestKey);
   const participantCounterRef = db
     .collection("counters")
-    .doc(`participant_${prefix}`);
-  const familyCounterRef = db.collection("counters").doc(`family_${prefix}`);
+    .doc("participant_all");
+  const familyCounterRef = db.collection("counters").doc("family_all");
 
   const guardianLockId = lockId([
     "adult",
@@ -246,7 +246,7 @@ export async function createRegistration(
         },
       };
     },
-    { maxAttempts: 10 }
+    { maxAttempts: 25 }
   );
 
   if (result.card) return result.card;
