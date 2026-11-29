@@ -33,28 +33,44 @@ function MenuIcon() {
 
 export function SiteHeader({ current }: { current?: NavKey }) {
   return (
-    <>
-      <a href="#main" className="hm-skip">
-        Skip to content
-      </a>
-      <header className="hm-header">
-        <div className="hm-container hm-header-inner">
-          <Link href="/" className="hm-brand" aria-label="LCDAI home">
-            <Image
-              src="/images/logo.jpeg"
-              alt=""
-              width={40}
-              height={40}
-              priority
-              className="hm-brand-logo"
-            />
-            <span className="hm-brand-text">
-              <strong>LCDAI</strong>
-              <small>December Retreat 2026</small>
-            </span>
-          </Link>
+    <header className="hm-header">
+      <div className="hm-container hm-header-inner">
+        <Link href="/" className="hm-brand" aria-label="LCDAI home">
+          <Image
+            src="/images/logo.jpeg"
+            alt=""
+            width={40}
+            height={40}
+            priority
+            className="hm-brand-logo"
+          />
+          <span className="hm-brand-text">
+            <strong>LCDAI</strong>
+            <small>December Retreat 2026</small>
+          </span>
+        </Link>
 
-          <nav aria-label="Main" className="hm-nav">
+        <nav aria-label="Main" className="hm-nav">
+          {LINKS.map((link) => (
+            <Link
+              key={link.key}
+              href={link.href}
+              aria-current={current === link.key ? "page" : undefined}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <Link href="/register" className="hm-btn hm-btn--gold hm-btn--sm">
+          Register
+        </Link>
+
+        <details className="hm-menu">
+          <summary aria-label="Open menu">
+            <MenuIcon />
+          </summary>
+          <nav aria-label="Menu" className="hm-menu-panel">
             {LINKS.map((link) => (
               <Link
                 key={link.key}
@@ -65,29 +81,8 @@ export function SiteHeader({ current }: { current?: NavKey }) {
               </Link>
             ))}
           </nav>
-
-          <Link href="/register" className="hm-btn hm-btn--gold hm-btn--sm">
-            Register
-          </Link>
-
-          <details className="hm-menu">
-            <summary aria-label="Open menu">
-              <MenuIcon />
-            </summary>
-            <nav aria-label="Menu" className="hm-menu-panel">
-              {LINKS.map((link) => (
-                <Link
-                  key={link.key}
-                  href={link.href}
-                  aria-current={current === link.key ? "page" : undefined}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </details>
-        </div>
-      </header>
-    </>
+        </details>
+      </div>
+    </header>
   );
 }
