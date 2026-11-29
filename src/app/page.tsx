@@ -2,11 +2,9 @@ import "@/components/home/home.css";
 import { Hero } from "@/components/home/Hero";
 import {
   AboutSection,
-  ContactSection,
-  DetailsSection,
+  DetailsPreview,
   FollowSection,
-  GallerySection,
-  PastProgrammesSection,
+  PhotoPreview,
   RegisterBand,
   SiteFooter,
 } from "@/components/home/HomeSections";
@@ -15,16 +13,14 @@ import { SiteHeader } from "@/components/home/SiteHeader";
 export default function HomePage() {
   return (
     <>
-      <SiteHeader />
-      <main>
+      <SiteHeader current="home" />
+      <main id="main">
         <Hero />
         <AboutSection />
-        <DetailsSection />
-        <PastProgrammesSection />
-        <GallerySection />
+        <DetailsPreview />
+        <PhotoPreview />
         <RegisterBand />
         <FollowSection />
-        <ContactSection />
       </main>
       <SiteFooter />
     </>
