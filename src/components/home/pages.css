@@ -1,0 +1,161 @@
+/* =====================================================================
+   Multi-page additions: mobile menu, page headers, photo preview
+   ===================================================================== */
+
+.hm-nav a[aria-current="page"] {
+  color: var(--hm-gold-300);
+  text-decoration: underline;
+  text-decoration-color: var(--hm-gold-500);
+  text-underline-offset: 6px;
+}
+
+/* ---------- Mobile menu (no JavaScript needed) ---------- */
+
+.hm-menu {
+  position: relative;
+  flex: none;
+}
+
+.hm-menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--hm-ivory-50);
+  list-style: none;
+  cursor: pointer;
+}
+
+.hm-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.hm-menu summary::marker {
+  content: "";
+}
+
+.hm-menu[open] summary {
+  background: rgba(255, 217, 102, 0.25);
+}
+
+.hm-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 50;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid rgba(233, 169, 18, 0.45);
+  border-radius: 16px;
+  background: #4a0a12;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+
+.hm-menu-panel a {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 10px;
+  color: var(--hm-ivory-50);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hm-menu-panel a:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hm-menu-panel a[aria-current="page"] {
+  background: rgba(255, 217, 102, 0.18);
+  color: var(--hm-gold-300);
+}
+
+@media (min-width: 900px) {
+  .hm-menu {
+    display: none;
+  }
+}
+
+/* ---------- Page header (inner pages) ---------- */
+
+.hm-page-header {
+  padding: 36px 0 40px;
+  color: var(--hm-ivory-50);
+  background:
+    radial-gradient(
+      ellipse at 85% 0%,
+      rgba(255, 217, 102, 0.25),
+      transparent 55%
+    ),
+    linear-gradient(180deg, #4a0a12 0%, #6b0e1b 100%);
+}
+
+.hm-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--hm-gold-300);
+}
+
+.hm-breadcrumb a {
+  color: var(--hm-ivory-100);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 217, 102, 0.6);
+  text-underline-offset: 4px;
+}
+
+.hm-page-title {
+  margin: 0;
+  font-family: var(--font-display), Impact, sans-serif;
+  font-size: clamp(2.4rem, 11vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.hm-page-sub {
+  max-width: 56ch;
+  margin: 12px 0 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--hm-ivory-200);
+}
+
+/* ---------- Photo preview on the homepage ---------- */
+
+.hm-preview {
+  max-width: 720px;
+}
+
+.hm-preview .hm-photos {
+  column-count: 2;
+  column-gap: 12px;
+}
+
+@media (min-width: 700px) {
+  .hm-preview .hm-photos {
+    column-count: 2;
+    column-gap: 16px;
+  }
+}
+
+/* ---------- Theme section (details page) ---------- */
+
+.hm-theme-wrap {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* ---------- Spacing for the button inside the homepage summary card ---------- */
+
+.hm-preview-card .hm-cta-row {
+  margin-top: 22px;
+}
