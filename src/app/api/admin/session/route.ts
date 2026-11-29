@@ -1,4 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   SESSION_COOKIE,
@@ -8,55 +9,84 @@ import {
 } from "@/lib/admin-auth";
 import { writeAudit } from "@/lib/audit";
 import { getAdminAuth, getDb } from "@/lib/firebase-admin";
+import { allowAction, clientIp } from "@/lib/rate-limit";
+import { isSameOrigin } from "@/lib/request-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const isProduction = process.env.NODE_ENV === "production";
 
+/* The same message for every failure, so it never reveals who is approved. */
+const GENERIC_FAILURE = "Sign-in failed. Please request a new link and try again.";
+
+function fail(error: string, status: number) {
+  return NextResponse.json({ ok: false, error }, { status });
+}
+
+function cookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge,
+  };
+}
+
+async function tryAudit(entry: Parameters<typeof writeAudit>[0]) {
+  try {
+    await writeAudit(entry);
+  } catch (error) {
+    console.error(
+      "Audit write failed:",
+      error instanceof Error ? error.message : "unknown error"
+    );
+  }
+}
+
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return fail("Invalid request.", 403);
+
   let idToken: unknown;
   try {
-    const body = (await request.json()) as { idToken?: unknown };
-    idToken = body.idToken;
+    idToken = ((await request.json()) as { idToken?: unknown }).idToken;
   } catch {
-    return NextResponse.json(
-      { ok: false, error: "Invalid request." },
-      { status: 400 }
-    );
+    return fail("Invalid request.", 400);
   }
-
   if (typeof idToken !== "string" || idToken.length < 20) {
-    return NextResponse.json(
-      { ok: false, error: "Invalid request." },
-      { status: 400 }
-    );
+    return fail("Invalid request.", 400);
   }
 
   try {
+    if (!(await allowAction("session-ip", clientIp(request), 20, 900))) {
+      return fail("Too many attempts. Please wait a few minutes.", 429);
+    }
+
     const auth = getAdminAuth();
     const decoded = await auth.verifyIdToken(idToken);
     const email = decoded.email ? normalizeEmail(decoded.email) : null;
 
-    if (!email || decoded.email_verified !== true) {
-      return NextResponse.json(
-        { ok: false, error: "Your Google account email is not verified." },
-        { status: 403 }
-      );
+    /* Only the emailed sign-in link is accepted (it signs in as "password"). */
+    const usedEmailLink = decoded.firebase?.sign_in_provider === "password";
+    const verified = decoded.email_verified === true && usedEmailLink;
+    const record = email && verified ? await resolveAdminByEmail(email) : null;
+
+    if (!email || !record) {
+      if (email) {
+        await tryAudit({
+          adminEmail: email,
+          adminUid: decoded.uid,
+          action: "admin.access_denied",
+          targetType: "admin",
+          targetId: email,
+          summary: "Sign-in refused",
+        });
+      }
+      return fail(GENERIC_FAILURE, 401);
     }
 
-    const record = await resolveAdminByEmail(email);
-    if (!record) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "This Google account is not approved for the admin area. Please ask the owner to add your email.",
-        },
-        { status: 403 }
-      );
-    }
-
+    /* Firebase only allows a session cookie shortly after a fresh sign-in. */
     const sessionCookie = await auth.createSessionCookie(idToken, {
       expiresIn: SESSION_MAX_AGE_SECONDS * 1000,
     });
@@ -65,11 +95,19 @@ export async function POST(request: Request) {
       await getDb()
         .collection("admins")
         .doc(email)
-        .set({ lastSignInAt: FieldValue.serverTimestamp() }, { merge: true });
+        .set(
+          {
+            uid: decoded.uid,
+            status: "active",
+            lastSignInAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
     }
 
-    await writeAudit({
+    await tryAudit({
       adminEmail: email,
+      adminUid: decoded.uid,
       action: "admin.sign_in",
       targetType: "admin",
       targetId: email,
@@ -80,11 +118,7 @@ export async function POST(request: Request) {
     response.cookies.set({
       name: SESSION_COOKIE,
       value: sessionCookie,
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "lax",
-      path: "/",
-      maxAge: SESSION_MAX_AGE_SECONDS,
+      ...cookieOptions(SESSION_MAX_AGE_SECONDS),
     });
     return response;
   } catch (error) {
@@ -92,23 +126,36 @@ export async function POST(request: Request) {
       "Admin sign-in failed:",
       error instanceof Error ? error.message : "unknown error"
     );
-    return NextResponse.json(
-      { ok: false, error: "Sign-in failed. Please try again." },
-      { status: 401 }
-    );
+    return fail(GENERIC_FAILURE, 401);
   }
 }
 
-export async function DELETE() {
+/* Sign out: ends the session for real, not just the cookie in this browser. */
+export async function DELETE(request: Request) {
+  if (!isSameOrigin(request)) return fail("Invalid request.", 403);
+
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (token) {
+    try {
+      const auth = getAdminAuth();
+      const decoded = await auth.verifySessionCookie(token, false);
+      await auth.revokeRefreshTokens(decoded.sub);
+      if (decoded.email) {
+        await tryAudit({
+          adminEmail: normalizeEmail(decoded.email),
+          adminUid: decoded.uid,
+          action: "admin.sign_out",
+          targetType: "admin",
+          targetId: normalizeEmail(decoded.email),
+          summary: "Signed out",
+        });
+      }
+    } catch {
+      // The cookie is cleared below even if the session was already invalid.
+    }
+  }
+
   const response = NextResponse.json({ ok: true });
-  response.cookies.set({
-    name: SESSION_COOKIE,
-    value: "",
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+  response.cookies.set({ name: SESSION_COOKIE, value: "", ...cookieOptions(0) });
   return response;
 }
