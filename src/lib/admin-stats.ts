@@ -1,4 +1,5 @@
 import { ASSEMBLIES, REGIONS } from "@/lib/constants";
+import { toIso } from "@/lib/admin-format";
 import { getDb } from "@/lib/firebase-admin";
 
 export interface CountRow {
@@ -12,12 +13,20 @@ export interface AssemblyRow extends CountRow {
 
 export interface LatestRegistration {
   groupId: string;
+  guardianId: string;
   name: string;
   participantId: string;
   familyId: string | null;
   childCount: number;
   assembly: string;
   region: string;
+}
+
+export interface UpdatedRecord {
+  id: string;
+  name: string;
+  participantId: string;
+  updatedAt: string | null;
 }
 
 export interface DashboardStats {
@@ -30,6 +39,7 @@ export interface DashboardStats {
   byRegion: CountRow[];
   byAssembly: AssemblyRow[];
   latest: LatestRegistration[];
+  recentlyUpdated: UpdatedRecord[];
 }
 
 async function countWhere(
@@ -64,6 +74,7 @@ async function loadLatest(): Promise<LatestRegistration[]> {
     const guardian = guardians[i].data();
     return {
       groupId: g.id,
+      guardianId: String(group.guardianRef ?? ""),
       name: guardian
         ? `${String(guardian.firstName)} ${String(guardian.lastName)}`
         : "Unknown",
@@ -72,6 +83,24 @@ async function loadLatest(): Promise<LatestRegistration[]> {
       childCount: Number(group.childCount ?? 0),
       assembly: String(group.assembly ?? ""),
       region: String(group.region ?? ""),
+    };
+  });
+}
+
+/* Only records that were edited have "updatedAt", so this lists real edits. */
+async function loadRecentlyUpdated(): Promise<UpdatedRecord[]> {
+  const snap = await getDb()
+    .collection("participants")
+    .orderBy("updatedAt", "desc")
+    .limit(8)
+    .get();
+  return snap.docs.map((d): UpdatedRecord => {
+    const p = d.data();
+    return {
+      id: d.id,
+      name: `${String(p.firstName)} ${String(p.lastName)}`,
+      participantId: String(p.participantId),
+      updatedAt: toIso(p.updatedAt),
     };
   });
 }
@@ -87,6 +116,7 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     byRegion,
     byAssembly,
     latest,
+    recentlyUpdated,
   ] = await Promise.all([
     countWhere("participants", [["status", "active"]]),
     countWhere("participants", [
@@ -130,6 +160,7 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
       )
     ),
     loadLatest(),
+    loadRecentlyUpdated(),
   ]);
 
   return {
@@ -142,5 +173,6 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     byRegion,
     byAssembly,
     latest,
+    recentlyUpdated,
   };
 }
