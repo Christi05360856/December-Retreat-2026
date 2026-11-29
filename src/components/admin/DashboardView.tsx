@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { formatDateTime } from "@/lib/admin-format";
 import type { DashboardStats } from "@/lib/admin-stats";
 
 function Stat({ value, label }: { value: number; label: string }) {
@@ -13,18 +15,12 @@ export function DashboardView({ stats }: { stats: DashboardStats }) {
   const maxRegion = Math.max(1, ...stats.byRegion.map((r) => r.count));
   const maxAssembly = Math.max(1, ...stats.byAssembly.map((a) => a.count));
   const isEmpty = stats.totalParticipants === 0 && stats.revoked === 0;
+  const countedRevoked = stats.revoked;
 
   return (
     <>
-      <h1 className="ad-h1">Dashboard</h1>
-      <p className="ad-sub">
-        Live figures from the registration records.
-        {stats.revoked > 0
-          ? ` ${stats.revoked} revoked registration${
-              stats.revoked === 1 ? " is" : "s are"
-            } not counted.`
-          : ""}
-      </p>
+      <h1 className="ad-h1">Overview</h1>
+      <p className="ad-sub">Live figures from the registration records.</p>
 
       <div className="ad-stats">
         <Stat value={stats.totalParticipants} label="Total participants" />
@@ -32,6 +28,17 @@ export function DashboardView({ stats }: { stats: DashboardStats }) {
         <Stat value={stats.children} label="Children" />
         <Stat value={stats.families} label="Family registrations" />
       </div>
+
+      <p className="ad-note">
+        Revoked registrations (not counted above):{" "}
+        <strong>{countedRevoked}</strong>
+        {countedRevoked > 0 && (
+          <>
+            {" · "}
+            <Link href="/admin/participants?status=revoked">View them</Link>
+          </>
+        )}
+      </p>
 
       {isEmpty && (
         <section className="ad-panel">
@@ -65,7 +72,15 @@ export function DashboardView({ stats }: { stats: DashboardStats }) {
               {stats.latest.map((item) => (
                 <li key={item.groupId}>
                   <span>
-                    <strong>{item.name}</strong>
+                    <strong>
+                      {item.guardianId ? (
+                        <Link href={`/admin/participants/${item.guardianId}`}>
+                          {item.name}
+                        </Link>
+                      ) : (
+                        item.name
+                      )}
+                    </strong>
                     <small>
                       {item.participantId} · {item.assembly}, {item.region}
                     </small>
@@ -83,6 +98,29 @@ export function DashboardView({ stats }: { stats: DashboardStats }) {
           )}
         </section>
       </div>
+
+      <section className="ad-panel">
+        <h2>Recently updated records</h2>
+        {stats.recentlyUpdated.length === 0 ? (
+          <p className="ad-empty">No records have been edited yet.</p>
+        ) : (
+          <ul className="ad-list">
+            {stats.recentlyUpdated.map((item) => (
+              <li key={item.id}>
+                <span>
+                  <strong>
+                    <Link href={`/admin/participants/${item.id}`}>
+                      {item.name}
+                    </Link>
+                  </strong>
+                  <small>{item.participantId}</small>
+                </span>
+                <span className="ad-pill">{formatDateTime(item.updatedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="ad-panel">
         <h2>By assembly</h2>
