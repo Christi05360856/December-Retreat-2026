@@ -51,7 +51,25 @@ function GiftGlyph() {
   );
 }
 
-/* ---------- About + theme ---------- */
+/* ---------- Theme card ---------- */
+
+function ThemeCard() {
+  return (
+    <aside className="hm-theme-card" aria-label="Theme and scripture">
+      <p className="hm-eyebrow hm-eyebrow--light">Theme</p>
+      <p className="hm-theme-title">{EVENT.theme}</p>
+      <p className="hm-theme-ref">{EVENT.scripture}</p>
+      <blockquote className="hm-verse">
+        “{SCRIPTURE_TEXT}”
+        <footer>
+          {EVENT.scripture} ({SCRIPTURE_VERSION})
+        </footer>
+      </blockquote>
+    </aside>
+  );
+}
+
+/* ---------- Homepage: about + theme ---------- */
 
 export function AboutSection() {
   return (
@@ -71,29 +89,106 @@ export function AboutSection() {
             </Link>
           </p>
         </div>
-
-        <aside className="hm-theme-card" aria-label="Theme and scripture">
-          <p className="hm-eyebrow hm-eyebrow--light">Theme</p>
-          <p className="hm-theme-title">{EVENT.theme}</p>
-          <p className="hm-theme-ref">{EVENT.scripture}</p>
-          <blockquote className="hm-verse">
-            “{SCRIPTURE_TEXT}”
-            <footer>
-              {EVENT.scripture} ({SCRIPTURE_VERSION})
-            </footer>
-          </blockquote>
-        </aside>
+        <ThemeCard />
       </div>
     </section>
   );
 }
 
-/* ---------- Event details ---------- */
+/* ---------- Homepage: short event summary ---------- */
+
+export function DetailsPreview() {
+  return (
+    <section className="hm-section hm-section--cream">
+      <div className="hm-container">
+        <p className="hm-eyebrow">Event information</p>
+        <h2 className="hm-h2">The essentials</h2>
+
+        <div className="hm-card hm-preview-card">
+          <ul className="hm-contact-list">
+            <li>
+              <span className="hm-contact-row">
+                <span className="hm-card-icon hm-card-icon--sm">
+                  <UiIcon name="calendar" />
+                </span>
+                <span>{EVENT.dateDisplay}</span>
+              </span>
+            </li>
+            <li>
+              <span className="hm-contact-row">
+                <span className="hm-card-icon hm-card-icon--sm">
+                  <ClockGlyph />
+                </span>
+                <span>
+                  {EVENT.schedule
+                    .map((slot) => `${slot.label} ${slot.time}`)
+                    .join(" · ")}
+                </span>
+              </span>
+            </li>
+            <li>
+              <span className="hm-contact-row">
+                <span className="hm-card-icon hm-card-icon--sm">
+                  <UiIcon name="pin" />
+                </span>
+                <span>{EVENT.venueName}, Mowe, Ogun State</span>
+              </span>
+            </li>
+            {EVENT.freeFeeding && (
+              <li>
+                <span className="hm-contact-row">
+                  <span className="hm-card-icon hm-card-icon--sm">
+                    <GiftGlyph />
+                  </span>
+                  <span>Free feeding</span>
+                </span>
+              </li>
+            )}
+          </ul>
+          <p className="hm-cta-row hm-cta-row--tight">
+            <Link href="/details" className="hm-btn hm-btn--outline">
+              All event details
+            </Link>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Homepage: two photos and a "See more" button ---------- */
+
+export function PhotoPreview() {
+  return (
+    <section className="hm-section" aria-labelledby="moments-title">
+      <div className="hm-container">
+        <p className="hm-eyebrow">Photo gallery</p>
+        <h2 id="moments-title" className="hm-h2">
+          Moments from past programmes
+        </h2>
+        <div className="hm-preview">
+          <GalleryGrid
+            items={PHOTOS.slice(0, 2)}
+            variant="photos"
+            label="Photo highlights"
+          />
+        </div>
+        <p className="hm-cta-row hm-cta-row--tight">
+          <Link href="/gallery" className="hm-btn hm-btn--burgundy">
+            See more photos
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Details page ---------- */
 
 export function DetailsSection() {
   const directionsPhone = CONTACTS[2];
   return (
-    <section id="details" className="hm-section hm-section--cream">
+    <section className="hm-section hm-section--cream">
       <div className="hm-container">
         <p className="hm-eyebrow">Event information</p>
         <h2 className="hm-h2">Everything you need to know</h2>
@@ -164,11 +259,35 @@ export function DetailsSection() {
   );
 }
 
-/* ---------- Past programmes (flyers) ---------- */
-
-export function PastProgrammesSection() {
+export function ThemeSection() {
   return (
-    <section id="past" className="hm-section hm-section--dark">
+    <section className="hm-section">
+      <div className="hm-container">
+        <div className="hm-theme-wrap">
+          <ThemeCard />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Gallery page ---------- */
+
+export function PhotosSection() {
+  return (
+    <section className="hm-section">
+      <div className="hm-container">
+        <p className="hm-eyebrow">Photo gallery</p>
+        <h2 className="hm-h2">Moments from past programmes</h2>
+        <GalleryGrid items={PHOTOS} variant="photos" label="Photo gallery" />
+      </div>
+    </section>
+  );
+}
+
+export function FlyersSection() {
+  return (
+    <section className="hm-section hm-section--dark">
       <div className="hm-container">
         <p className="hm-eyebrow hm-eyebrow--light">Past programmes</p>
         <h2 className="hm-h2 hm-h2--light">Through the years</h2>
@@ -176,21 +295,11 @@ export function PastProgrammesSection() {
           A look back at previous retreats and conventions. Tap a flyer to view
           it bigger.
         </p>
-        <GalleryGrid items={FLYERS} variant="flyers" label="Past programme flyers" />
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Photo gallery ---------- */
-
-export function GallerySection() {
-  return (
-    <section id="gallery" className="hm-section">
-      <div className="hm-container">
-        <p className="hm-eyebrow">Photo gallery</p>
-        <h2 className="hm-h2">Moments from past programmes</h2>
-        <GalleryGrid items={PHOTOS} variant="photos" label="Photo gallery" />
+        <GalleryGrid
+          items={FLYERS}
+          variant="flyers"
+          label="Past programme flyers"
+        />
       </div>
     </section>
   );
@@ -221,7 +330,7 @@ export function RegisterBand() {
 
 export function FollowSection() {
   return (
-    <section id="follow" className="hm-section">
+    <section className="hm-section">
       <div className="hm-container hm-center">
         <p className="hm-eyebrow">Stay connected</p>
         <h2 className="hm-h2">Follow our official pages</h2>
@@ -253,14 +362,14 @@ export function FollowSection() {
   );
 }
 
-/* ---------- Contact ---------- */
+/* ---------- Contact page ---------- */
 
 export function ContactSection() {
   return (
-    <section id="contact" className="hm-section hm-section--cream">
+    <section className="hm-section hm-section--cream">
       <div className="hm-container">
-        <p className="hm-eyebrow">Contact us</p>
-        <h2 className="hm-h2">We would love to hear from you</h2>
+        <p className="hm-eyebrow">Get in touch</p>
+        <h2 className="hm-h2">Call or visit us</h2>
 
         <div className="hm-contact-grid">
           <div className="hm-card">
@@ -316,10 +425,11 @@ export function SiteFooter() {
           {EVENT.title} · {EVENT.theme} ({EVENT.scripture})
         </p>
         <p className="hm-footer-links">
+          <Link href="/">Home</Link>
+          <Link href="/details">Details</Link>
+          <Link href="/gallery">Gallery</Link>
+          <Link href="/contact">Contact</Link>
           <Link href="/register">Register</Link>
-          <a href="#details">Details</a>
-          <a href="#gallery">Gallery</a>
-          <a href="#contact">Contact</a>
         </p>
         <p className="hm-footer-copy">© 2026 {EVENT.church}</p>
       </div>
