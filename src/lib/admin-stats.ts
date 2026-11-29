@@ -1,0 +1,146 @@
+import { FieldPath } from "firebase-admin/firestore";
+import { ASSEMBLIES, REGIONS } from "@/lib/constants";
+import { getDb } from "@/lib/firebase-admin";
+
+export interface CountRow {
+  label: string;
+  count: number;
+}
+
+export interface AssemblyRow extends CountRow {
+  region: string;
+}
+
+export interface LatestRegistration {
+  groupId: string;
+  name: string;
+  participantId: string;
+  familyId: string | null;
+  childCount: number;
+  assembly: string;
+  region: string;
+}
+
+export interface DashboardStats {
+  totalParticipants: number;
+  adults: number;
+  children: number;
+  families: number;
+  individuals: number;
+  revoked: number;
+  byRegion: CountRow[];
+  byAssembly: AssemblyRow[];
+  latest: LatestRegistration[];
+}
+
+async function countWhere(
+  collection: string,
+  filters: [string, string][]
+): Promise<number> {
+  let query: FirebaseFirestore.Query = getDb().collection(collection);
+  for (const [field, value] of filters) {
+    query = query.where(field, "==", value);
+  }
+  const snap = await query.count().get();
+  return snap.data().count;
+}
+
+async function loadLatest(): Promise<LatestRegistration[]> {
+  const db = getDb();
+  const groups = await db
+    .collection("groups")
+    .orderBy(FieldPath.documentId(), "desc")
+    .limit(8)
+    .get();
+  if (groups.empty) return [];
+
+  const guardianRefs = groups.docs.map((g) =>
+    db.collection("participants").doc(String(g.data().guardianRef))
+  );
+  const guardians = await db.getAll(...guardianRefs);
+
+  return groups.docs.map((g, i): LatestRegistration => {
+    const group = g.data();
+    const guardian = guardians[i].data();
+    return {
+      groupId: g.id,
+      name: guardian
+        ? `${String(guardian.firstName)} ${String(guardian.lastName)}`
+        : "Unknown",
+      participantId: guardian ? String(guardian.participantId) : "",
+      familyId: group.familyId ? String(group.familyId) : null,
+      childCount: Number(group.childCount ?? 0),
+      assembly: String(group.assembly ?? ""),
+      region: String(group.region ?? ""),
+    };
+  });
+}
+
+export async function loadDashboardStats(): Promise<DashboardStats> {
+  const [
+    totalParticipants,
+    adults,
+    children,
+    families,
+    individuals,
+    revoked,
+    byRegion,
+    byAssembly,
+    latest,
+  ] = await Promise.all([
+    countWhere("participants", [["status", "active"]]),
+    countWhere("participants", [
+      ["status", "active"],
+      ["type", "adult"],
+    ]),
+    countWhere("participants", [
+      ["status", "active"],
+      ["type", "child"],
+    ]),
+    countWhere("groups", [
+      ["status", "active"],
+      ["kind", "family"],
+    ]),
+    countWhere("groups", [
+      ["status", "active"],
+      ["kind", "individual"],
+    ]),
+    countWhere("participants", [["status", "revoked"]]),
+    Promise.all(
+      REGIONS.map(
+        async (region): Promise<CountRow> => ({
+          label: region,
+          count: await countWhere("participants", [
+            ["status", "active"],
+            ["region", region],
+          ]),
+        })
+      )
+    ),
+    Promise.all(
+      ASSEMBLIES.map(
+        async (assembly): Promise<AssemblyRow> => ({
+          label: assembly.name,
+          region: assembly.region,
+          count: await countWhere("participants", [
+            ["status", "active"],
+            ["assembly", assembly.name],
+          ]),
+        })
+      )
+    ),
+    loadLatest(),
+  ]);
+
+  return {
+    totalParticipants,
+    adults,
+    children,
+    families,
+    individuals,
+    revoked,
+    byRegion,
+    byAssembly,
+    latest,
+  };
+}
