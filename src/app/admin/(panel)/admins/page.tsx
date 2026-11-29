@@ -14,8 +14,8 @@ export default async function AdminsPage() {
     <>
       <h1 className="ad-h1">Admins</h1>
       <p className="ad-sub">
-        Only the owner can approve or remove admins. Access changes take effect
-        immediately.
+        Only the owner can approve, suspend or remove admins. Access changes take
+        effect immediately.
       </p>
       <AdminManager rows={rows} />
     </>
