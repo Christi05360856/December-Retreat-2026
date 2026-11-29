@@ -2,16 +2,60 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { AdminRow } from "@/lib/admin-auth";
+import type { AdminRow, AdminStatus } from "@/lib/admin-auth";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-type Pending = { email: string; status: "active" | "revoked" } | null;
+type Action = "suspend" | "reactivate" | "revoke" | "reapprove";
+type Pending = { email: string; action: Action } | null;
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "never";
+const STATUS_LABEL: Record<AdminStatus, string> = {
+  invited: "Invited",
+  active: "Active",
+  suspended: "Suspended",
+  revoked: "Revoked",
+};
+
+const ACTION_TEXT: Record<
+  Action,
+  { button: string; title: string; confirm: string; danger: boolean }
+> = {
+  suspend: {
+    button: "Suspend",
+    title: "Suspend access?",
+    confirm: "Yes, suspend",
+    danger: true,
+  },
+  reactivate: {
+    button: "Reactivate",
+    title: "Reactivate access?",
+    confirm: "Yes, reactivate",
+    danger: false,
+  },
+  revoke: {
+    button: "Revoke",
+    title: "Revoke access?",
+    confirm: "Yes, revoke",
+    danger: true,
+  },
+  reapprove: {
+    button: "Approve again",
+    title: "Approve again?",
+    confirm: "Yes, approve",
+    danger: false,
+  },
+};
+
+function actionsFor(status: AdminStatus): Action[] {
+  if (status === "invited" || status === "active") return ["suspend", "revoke"];
+  if (status === "suspended") return ["reactivate", "revoke"];
+  return ["reapprove"];
+}
+
+function formatDate(iso: string | null, empty = "never"): string {
+  if (!iso) return empty;
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
-    ? "never"
+    ? empty
     : date.toLocaleString("en-GB", {
         day: "numeric",
         month: "short",
@@ -19,6 +63,22 @@ function formatDate(iso: string | null): string {
         hour: "2-digit",
         minute: "2-digit",
       });
+}
+
+function detailLine(row: AdminRow): string {
+  if (row.isOwner) return "Main account, set in the project settings";
+  const parts = [`Approved by ${row.addedBy ?? "unknown"}`];
+  if (row.status === "suspended" || row.status === "revoked") {
+    parts.push(
+      `${STATUS_LABEL[row.status]} by ${row.statusChangedBy ?? "unknown"} on ${formatDate(
+        row.statusChangedAt,
+        "an unknown date"
+      )}`
+    );
+  } else {
+    parts.push(`Last sign-in: ${formatDate(row.lastSignInAt)}`);
+  }
+  return parts.join(" · ");
 }
 
 export function AdminManager({ rows }: { rows: AdminRow[] }) {
@@ -64,11 +124,11 @@ export function AdminManager({ rows }: { rows: AdminRow[] }) {
     event.preventDefault();
     const trimmed = email.trim();
     if (!trimmed) {
-      setError("Enter the Google email address to approve.");
+      setError("Enter the email address to approve.");
       return;
     }
     if (await send("POST", { email: trimmed })) {
-      setNotice(`${trimmed.toLowerCase()} can now sign in.`);
+      setNotice(`${trimmed.toLowerCase()} is approved and can now ask for a sign-in link.`);
       setEmail("");
     }
   }
@@ -78,39 +138,44 @@ export function AdminManager({ rows }: { rows: AdminRow[] }) {
     const target = pending;
     const done = await send("PATCH", {
       email: target.email,
-      status: target.status,
+      action: target.action,
     });
     setPending(null);
-    if (done) {
-      setNotice(
-        target.status === "revoked"
-          ? `${target.email} no longer has access.`
-          : `${target.email} has access again.`
-      );
-    }
+    if (done) setNotice(`Done: ${ACTION_TEXT[target.action].button} for ${target.email}.`);
   }
+
+  const dialog = pending ? ACTION_TEXT[pending.action] : null;
+  const dialogMessage = !pending
+    ? ""
+    : pending.action === "suspend"
+      ? `Suspend ${pending.email}? They will be signed out straight away and cannot sign in until you reactivate them.`
+      : pending.action === "revoke"
+        ? `Revoke admin access for ${pending.email}? They will be signed out straight away.`
+        : pending.action === "reactivate"
+          ? `Give ${pending.email} access again?`
+          : `Approve ${pending.email} again as an admin?`;
 
   return (
     <>
       <section className="ad-panel">
         <h2>Approve a new admin</h2>
         <p className="ad-sub">
-          Enter the Google email address of the staff member or pastor. Only
-          approved emails can sign in.
+          Enter the email address of the staff member or pastor. They sign in
+          with a link sent to that email. Only approved emails can sign in.
         </p>
         <form className="ad-add" onSubmit={addAdmin} noValidate>
           <label
             htmlFor="admin-email"
             style={{ position: "absolute", left: "-9999px" }}
           >
-            Google email address
+            Email address
           </label>
           <input
             id="admin-email"
             type="email"
             inputMode="email"
             autoComplete="off"
-            placeholder="name@gmail.com"
+            placeholder="name@example.com"
             className="ad-input"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -142,38 +207,25 @@ export function AdminManager({ rows }: { rows: AdminRow[] }) {
                   {row.isOwner ? (
                     <span className="ad-badge ad-badge--owner">Owner</span>
                   ) : (
-                    <span
-                      className={`ad-badge ad-badge--${
-                        row.status === "active" ? "active" : "revoked"
-                      }`}
-                    >
-                      {row.status === "active" ? "Active" : "Revoked"}
+                    <span className={`ad-badge ad-badge--${row.status}`}>
+                      {STATUS_LABEL[row.status]}
                     </span>
                   )}
                 </strong>
-                <small>
-                  {row.isOwner
-                    ? "Main account, set in the project settings"
-                    : `Added by ${row.addedBy ?? "unknown"} · Last sign-in: ${formatDate(
-                        row.lastSignInAt
-                      )}`}
-                </small>
+                <small>{detailLine(row)}</small>
               </div>
-              {!row.isOwner && (
-                <button
-                  type="button"
-                  className="ad-btn ad-btn--outline"
-                  disabled={busy}
-                  onClick={() =>
-                    setPending({
-                      email: row.email,
-                      status: row.status === "active" ? "revoked" : "active",
-                    })
-                  }
-                >
-                  {row.status === "active" ? "Revoke access" : "Restore access"}
-                </button>
-              )}
+              {!row.isOwner &&
+                actionsFor(row.status).map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className="ad-btn ad-btn--outline"
+                    disabled={busy}
+                    onClick={() => setPending({ email: row.email, action })}
+                  >
+                    {ACTION_TEXT[action].button}
+                  </button>
+                ))}
             </div>
           ))}
           {rows.length === 0 && <p className="ad-empty">No admins yet.</p>}
@@ -182,18 +234,10 @@ export function AdminManager({ rows }: { rows: AdminRow[] }) {
 
       <ConfirmDialog
         open={pending !== null}
-        title={
-          pending?.status === "revoked" ? "Revoke access?" : "Restore access?"
-        }
-        message={
-          pending?.status === "revoked"
-            ? `Are you sure you want to revoke admin access for ${pending.email}? They will be signed out of the admin area straight away.`
-            : `Restore admin access for ${pending?.email ?? ""}?`
-        }
-        confirmLabel={
-          pending?.status === "revoked" ? "Yes, revoke" : "Yes, restore"
-        }
-        danger={pending?.status === "revoked"}
+        title={dialog?.title ?? ""}
+        message={dialogMessage}
+        confirmLabel={dialog?.confirm ?? "Confirm"}
+        danger={dialog?.danger ?? false}
         busy={busy}
         onConfirm={confirmChange}
         onCancel={() => setPending(null)}
