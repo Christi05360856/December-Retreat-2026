@@ -572,3 +572,134 @@
   background: rgba(74, 58, 63, 0.14);
   color: #4a3a3f;
 }
+
+/* ---------- Navigation on small screens ---------- */
+.ad-nav a[aria-current="page"] {
+  background: rgba(255, 255, 255, 0.18);
+}
+@media (max-width: 760px) {
+  .ad-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .ad-nav a {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Search, tables and profile ---------- */
+.ad-note {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #4a3a3f;
+}
+.ad-note a,
+.ad-table a,
+.ad-list a,
+.ad-pager a,
+.ad-crumb a,
+.ad-panel p a {
+  color: #8c1224;
+  font-weight: 600;
+}
+.ad-crumb {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.ad-muted {
+  color: #7a6a6f;
+}
+.ad-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.ad-field label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ad-field .ad-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ad-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (min-width: 760px) {
+  .ad-filters {
+    grid-template-columns: repeat(4, 1fr);
+    align-items: end;
+  }
+  .ad-field--wide,
+  .ad-filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+.ad-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.ad-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ad-table th {
+  padding: 8px 10px;
+  border-bottom: 2px solid rgba(74, 58, 63, 0.2);
+  text-align: left;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.ad-table td {
+  padding: 10px;
+  border-bottom: 1px solid rgba(74, 58, 63, 0.12);
+  vertical-align: top;
+}
+.ad-table .ad-badge {
+  margin-left: 0;
+}
+.ad-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.ad-dl {
+  margin: 0;
+}
+.ad-dl-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(74, 58, 63, 0.12);
+}
+.ad-dl-row dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a3a3f;
+}
+.ad-dl-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ad-dl .ad-badge {
+  margin-left: 0;
+}
+@media (min-width: 560px) {
+  .ad-dl-row {
+    grid-template-columns: 200px 1fr;
+    gap: 12px;
+  }
+}
