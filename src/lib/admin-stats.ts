@@ -1,6 +1,7 @@
 import { ASSEMBLIES, REGIONS } from "@/lib/constants";
 import { toIso } from "@/lib/admin-format";
 import { getDb } from "@/lib/firebase-admin";
+import { formatName } from "@/lib/validation";
 
 export interface CountRow {
   label: string;
@@ -76,8 +77,10 @@ async function loadLatest(): Promise<LatestRegistration[]> {
       groupId: g.id,
       guardianId: String(group.guardianRef ?? ""),
       name: guardian
-        ? `${String(guardian.firstName)} ${String(guardian.lastName)}`
-        : "Unknown",
+  ? formatName(
+      `${String(guardian.firstName)} ${String(guardian.lastName)}`
+    )
+  : "Unknown",
       participantId: guardian ? String(guardian.participantId) : "",
       familyId: group.familyId ? String(group.familyId) : null,
       childCount: Number(group.childCount ?? 0),
@@ -98,7 +101,7 @@ async function loadRecentlyUpdated(): Promise<UpdatedRecord[]> {
     const p = d.data();
     return {
       id: d.id,
-      name: `${String(p.firstName)} ${String(p.lastName)}`,
+      name: formatName(`${String(p.firstName)} ${String(p.lastName)}`),
       participantId: String(p.participantId),
       updatedAt: toIso(p.updatedAt),
     };
