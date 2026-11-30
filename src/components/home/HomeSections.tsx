@@ -3,11 +3,15 @@ import Link from "next/link";
 import { Bow, BrandIcon, BRAND_COLORS, UiIcon } from "@/components/gift/art";
 import { CONTACTS, EVENT, SOCIAL_LINKS } from "@/lib/constants";
 import {
-  ABOUT_PARAGRAPHS,
+  ABOUT,
   DIRECTIONS_URL,
+  FAQ_ITEMS,
+  GIVING_THEMES,
   HQ_ADDRESS,
+  PROGRAMME,
   SCRIPTURE_TEXT,
   SCRIPTURE_VERSION,
+  THEME_COPY,
 } from "@/lib/content";
 import { FLYERS, PHOTOS } from "@/lib/gallery";
 import { GalleryGrid } from "./GalleryGrid";
@@ -51,12 +55,12 @@ function GiftGlyph() {
   );
 }
 
-/* ---------- Theme card ---------- */
+/* ---------- Theme card (scripture) ---------- */
 
 function ThemeCard() {
   return (
     <aside className="hm-theme-card" aria-label="Theme and scripture">
-      <p className="hm-eyebrow hm-eyebrow--light">Theme</p>
+      <p className="hm-eyebrow hm-eyebrow--light">{THEME_COPY.eyebrow}</p>
       <p className="hm-theme-title">{EVENT.theme}</p>
       <p className="hm-theme-ref">{EVENT.scripture}</p>
       <blockquote className="hm-verse">
@@ -76,10 +80,10 @@ export function AboutSection() {
     <section id="about" className="hm-section">
       <div className="hm-container hm-split">
         <div>
-          <p className="hm-eyebrow">About the retreat</p>
-          <h2 className="hm-h2">A gathering of the LCDAI family</h2>
-          {ABOUT_PARAGRAPHS.map((paragraph) => (
-            <p key={paragraph} className="hm-lead">
+          <p className="hm-eyebrow">{ABOUT.eyebrow}</p>
+          <h2 className="hm-h2">{ABOUT.heading}</h2>
+          {ABOUT.paragraphs.map((paragraph) => (
+            <p key={paragraph.slice(0, 48)} className="hm-lead">
               {paragraph}
             </p>
           ))}
@@ -95,16 +99,21 @@ export function AboutSection() {
   );
 }
 
-/* ---------- Homepage: short event summary ---------- */
+/* ---------- Homepage: programme overview ---------- */
 
-export function DetailsPreview() {
+export function ProgrammeSection() {
   return (
-    <section className="hm-section hm-section--cream">
+    <section className="hm-section hm-section--cream" id="programme">
       <div className="hm-container">
-        <p className="hm-eyebrow">Event information</p>
-        <h2 className="hm-h2">The essentials</h2>
+        <p className="hm-eyebrow">{PROGRAMME.eyebrow}</p>
+        <h2 className="hm-h2">{PROGRAMME.heading}</h2>
+        {PROGRAMME.paragraphs.map((paragraph) => (
+          <p key={paragraph.slice(0, 48)} className="hm-lead">
+            {paragraph}
+          </p>
+        ))}
 
-        <div className="hm-card hm-preview-card">
+        <div className="hm-card hm-preview-card" style={{ marginTop: "1.5rem" }}>
           <ul className="hm-contact-list">
             <li>
               <span className="hm-contact-row">
@@ -131,7 +140,9 @@ export function DetailsPreview() {
                 <span className="hm-card-icon hm-card-icon--sm">
                   <UiIcon name="pin" />
                 </span>
-                <span>{EVENT.venueName}, Mowe, Ogun State</span>
+                <span>
+                  {EVENT.venueName}, Mowe, Ogun State
+                </span>
               </span>
             </li>
             {EVENT.freeFeeding && (
@@ -140,7 +151,7 @@ export function DetailsPreview() {
                   <span className="hm-card-icon hm-card-icon--sm">
                     <GiftGlyph />
                   </span>
-                  <span>Free feeding</span>
+                  <span>Free feeding throughout the retreat</span>
                 </span>
               </li>
             )}
@@ -154,6 +165,39 @@ export function DetailsPreview() {
       </div>
     </section>
   );
+}
+
+/* ---------- Homepage: six giving themes ---------- */
+
+export function GivingThemesSection() {
+  return (
+    <section className="hm-section" id="messages" aria-labelledby="messages-title">
+      <div className="hm-container">
+        <p className="hm-eyebrow">From the message</p>
+        <h2 id="messages-title" className="hm-h2">
+          The heart of the retreat
+        </h2>
+        <p className="hm-lead">
+          Six simple truths that shape this December gathering — drawn from the
+          retreat message on giving, grace and God’s perfect gift.
+        </p>
+        <div className="hm-cards hm-cards--messages">
+          {GIVING_THEMES.map((item) => (
+            <article key={item.title} className="hm-card">
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Homepage: short event summary (kept for compatibility) ---------- */
+
+export function DetailsPreview() {
+  return <ProgrammeSection />;
 }
 
 /* ---------- Homepage: two photos and a "See more" button ---------- */
@@ -192,8 +236,13 @@ export function DetailsSection() {
       <div className="hm-container">
         <p className="hm-eyebrow">Event information</p>
         <h2 className="hm-h2">Everything you need to know</h2>
+        {PROGRAMME.paragraphs.map((paragraph) => (
+          <p key={paragraph.slice(0, 40)} className="hm-lead">
+            {paragraph}
+          </p>
+        ))}
 
-        <div className="hm-cards">
+        <div className="hm-cards" style={{ marginTop: "1.75rem" }}>
           <article className="hm-card">
             <span className="hm-card-icon">
               <UiIcon name="calendar" />
@@ -250,7 +299,7 @@ export function DetailsSection() {
                 <GiftGlyph />
               </span>
               <h3>Free feeding</h3>
-              <p>Free feeding is provided at the retreat.</p>
+              <p>Free feeding is provided throughout the retreat.</p>
             </article>
           )}
         </div>
@@ -262,10 +311,51 @@ export function DetailsSection() {
 export function ThemeSection() {
   return (
     <section className="hm-section">
-      <div className="hm-container">
-        <div className="hm-theme-wrap">
-          <ThemeCard />
+      <div className="hm-container hm-split">
+        <div>
+          <p className="hm-eyebrow">{THEME_COPY.eyebrow}</p>
+          <h2 className="hm-h2">{THEME_COPY.heading}</h2>
+          {THEME_COPY.paragraphs.map((paragraph) => (
+            <p key={paragraph.slice(0, 48)} className="hm-lead">
+              {paragraph}
+            </p>
+          ))}
         </div>
+        <ThemeCard />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- FAQ ---------- */
+
+export function FaqSection() {
+  return (
+    <section className="hm-section hm-section--cream" id="faq" aria-labelledby="faq-title">
+      <div className="hm-container">
+        <p className="hm-eyebrow">FAQ</p>
+        <h2 id="faq-title" className="hm-h2">
+          Frequently asked questions
+        </h2>
+        <p className="hm-lead">
+          Quick answers about the retreat, registration and attendance.
+        </p>
+        <div className="hm-faq">
+          {FAQ_ITEMS.map((item) => (
+            <details key={item.question} className="hm-faq-item">
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </div>
+        <p className="hm-cta-row hm-cta-row--tight" style={{ marginTop: "1.5rem" }}>
+          <Link href="/register" className="hm-btn hm-btn--burgundy">
+            Register now
+          </Link>
+          <Link href="/contact" className="hm-btn hm-btn--outline">
+            Contact us
+          </Link>
+        </p>
       </div>
     </section>
   );
@@ -316,7 +406,8 @@ export function RegisterBand() {
           Your gift is waiting
         </h2>
         <p className="hm-register-text">
-          Register yourself, and your children too, in just a few taps.
+          Register yourself, and your children too, in just a few taps. Members
+          and invitees are welcome.
         </p>
         <Link href="/register" className="hm-btn hm-btn--gold hm-btn--lg">
           Register for the Retreat
@@ -427,6 +518,7 @@ export function SiteFooter() {
         <p className="hm-footer-links">
           <Link href="/">Home</Link>
           <Link href="/details">Details</Link>
+          <Link href="/faq">FAQ</Link>
           <Link href="/gallery">Gallery</Link>
           <Link href="/contact">Contact</Link>
           <Link href="/register">Register</Link>
@@ -435,4 +527,4 @@ export function SiteFooter() {
       </div>
     </footer>
   );
-}
+      }
