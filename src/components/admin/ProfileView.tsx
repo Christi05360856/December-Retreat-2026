@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDateTime } from "@/lib/admin-format";
 import type { Profile } from "@/lib/admin-participants";
 import { EditParticipant } from "./EditParticipant";
+import { RegistrationStatus } from "./RegistrationStatus";
 import { formatMonthDay } from "@/lib/dates";
 import { formatName, formatPhoneLocal } from "@/lib/validation";
 
@@ -75,6 +76,8 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
       {p.status !== "revoked" && p.groupStatus !== "revoked" && (
         <EditParticipant profile={p} />
       )}
+
+      <RegistrationStatus profile={p} />
 
       <section className="ad-panel">
         <h2>{p.type === "child" ? "Guardian" : "Children"}</h2>
