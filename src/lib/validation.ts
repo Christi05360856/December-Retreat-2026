@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  ATTENDEE_TYPES,
   MAX_CHILDREN,
   REGIONS,
   isAssemblyInRegion,
@@ -90,8 +91,11 @@ const guardianSchema = z
     lastName: nameSchema,
     phone: phoneSchema,
     email: emailSchema,
-    region: z.enum(REGIONS, { errorMap: () => ({ message: "Select a region" }) }),
-    assembly: z.string().min(1, "Select an assembly"),
+    attendeeType: z.enum(ATTENDEE_TYPES, {
+      errorMap: () => ({ message: "Select whether you are a member or an invitee" }),
+    }),
+    region: z.string().optional().default(""),
+    assembly: z.string().optional().default(""),
     dobMonth: monthSchema,
     dobDay: daySchema,
   })
@@ -103,12 +107,31 @@ const guardianSchema = z
         message: "This day does not exist in the selected month",
       });
     }
-    if (!isAssemblyInRegion(data.assembly, data.region)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["assembly"],
-        message: "Select an assembly that belongs to the chosen region",
-      });
+
+    if (data.attendeeType === "member") {
+      if (!(REGIONS as readonly string[]).includes(data.region ?? "")) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["region"],
+          message: "Select a region",
+        });
+      }
+      if (!data.assembly || data.assembly.trim() === "") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["assembly"],
+          message: "Select an assembly",
+        });
+      } else if (
+        data.region &&
+        !isAssemblyInRegion(data.assembly, data.region)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["assembly"],
+          message: "Select an assembly that belongs to the chosen region",
+        });
+      }
     }
   });
 
@@ -177,3 +200,4 @@ export const editRequestSchema = z.object({
     .max(200, "Please keep the reason under 200 characters")
     .optional(),
 });
+            
