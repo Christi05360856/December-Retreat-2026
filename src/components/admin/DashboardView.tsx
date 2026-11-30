@@ -27,6 +27,8 @@ export function DashboardView({ stats }: { stats: DashboardStats }) {
         <Stat value={stats.adults} label="Adults" />
         <Stat value={stats.children} label="Children" />
         <Stat value={stats.families} label="Family registrations" />
+        <Stat value={stats.members} label="Members" />
+        <Stat value={stats.invitees} label="Invitees" />
       </div>
 
       <p className="ad-note">
@@ -82,7 +84,10 @@ export function DashboardView({ stats }: { stats: DashboardStats }) {
                       )}
                     </strong>
                     <small>
-                      {item.participantId} · {item.assembly}, {item.region}
+                      {item.participantId}
+                      {item.attendeeType === "invitee"
+                        ? " · Invitee"
+                        : ` · ${item.assembly}, ${item.region}`}
                     </small>
                   </span>
                   <span className="ad-pill">
@@ -139,4 +144,4 @@ export function DashboardView({ stats }: { stats: DashboardStats }) {
       </section>
     </>
   );
-}
+                }
