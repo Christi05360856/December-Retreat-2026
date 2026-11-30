@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatDateTime } from "@/lib/admin-format";
 import type { Profile } from "@/lib/admin-participants";
 import { formatMonthDay } from "@/lib/dates";
-import { formatPhoneLocal } from "@/lib/validation";
+import { formatName, formatPhoneLocal } from "@/lib/validation";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -29,7 +29,7 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
         <Link href="/admin/participants">← Participants</Link>
       </p>
       <h1 className="ad-h1">
-        {p.firstName} {p.lastName}
+        {formatName(`${p.firstName} ${p.lastName}`)}
         <StatusBadge status={p.status} />
       </h1>
       <p className="ad-sub">
@@ -59,8 +59,8 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
       <section className="ad-panel">
         <h2>Details</h2>
         <dl className="ad-dl">
-          <Row label="First name">{p.firstName}</Row>
-          <Row label="Last name">{p.lastName}</Row>
+          <Row label="First name">{formatName(p.firstName)}</Row>
+          <Row label="Last name">{formatName(p.lastName)}</Row>
           <Row label="Phone number">
             {p.phone ? formatPhoneLocal(p.phone) : "Not required for children"}
           </Row>
@@ -77,7 +77,7 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
           p.guardian ? (
             <p>
               <Link href={`/admin/participants/${p.guardian.id}`}>
-                {p.guardian.name}
+                {formatName(p.guardian.name)}
               </Link>{" "}
               · {p.guardian.participantId}
             </p>
@@ -92,7 +92,9 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
               <li key={c.id}>
                 <span>
                   <strong>
-                    <Link href={`/admin/participants/${c.id}`}>{c.name}</Link>
+                    <Link href={`/admin/participants/${c.id}`}>
+                      {formatName(c.name)}
+                    </Link>
                   </strong>
                   <small>{c.participantId}</small>
                 </span>
