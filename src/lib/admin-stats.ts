@@ -21,6 +21,7 @@ export interface LatestRegistration {
   childCount: number;
   assembly: string;
   region: string;
+  attendeeType: string;
 }
 
 export interface UpdatedRecord {
@@ -37,6 +38,8 @@ export interface DashboardStats {
   families: number;
   individuals: number;
   revoked: number;
+  members: number;
+  invitees: number;
   byRegion: CountRow[];
   byAssembly: AssemblyRow[];
   latest: LatestRegistration[];
@@ -73,19 +76,24 @@ async function loadLatest(): Promise<LatestRegistration[]> {
   return groups.docs.map((g, i): LatestRegistration => {
     const group = g.data();
     const guardian = guardians[i].data();
+    const attendeeType =
+      group.attendeeType === "invitee" || guardian?.attendeeType === "invitee"
+        ? "invitee"
+        : "member";
     return {
       groupId: g.id,
       guardianId: String(group.guardianRef ?? ""),
       name: guardian
-  ? formatName(
-      `${String(guardian.firstName)} ${String(guardian.lastName)}`
-    )
-  : "Unknown",
+        ? formatName(
+            `${String(guardian.firstName)} ${String(guardian.lastName)}`
+          )
+        : "Unknown",
       participantId: guardian ? String(guardian.participantId) : "",
       familyId: group.familyId ? String(group.familyId) : null,
       childCount: Number(group.childCount ?? 0),
       assembly: String(group.assembly ?? ""),
       region: String(group.region ?? ""),
+      attendeeType,
     };
   });
 }
@@ -116,6 +124,7 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     families,
     individuals,
     revoked,
+    invitees,
     byRegion,
     byAssembly,
     latest,
@@ -139,6 +148,10 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
       ["kind", "individual"],
     ]),
     countWhere("participants", [["status", "revoked"]]),
+    countWhere("participants", [
+      ["status", "active"],
+      ["attendeeType", "invitee"],
+    ]),
     Promise.all(
       REGIONS.map(
         async (region): Promise<CountRow> => ({
@@ -166,6 +179,9 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     loadRecentlyUpdated(),
   ]);
 
+  /* Legacy records without attendeeType are treated as members. */
+  const members = Math.max(0, totalParticipants - invitees);
+
   return {
     totalParticipants,
     adults,
@@ -173,9 +189,11 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     families,
     individuals,
     revoked,
+    members,
+    invitees,
     byRegion,
     byAssembly,
     latest,
     recentlyUpdated,
   };
-}
+    }
