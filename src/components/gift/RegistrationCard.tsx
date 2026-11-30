@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import { EVENT } from "@/lib/constants";
 import type { FamilyCard } from "@/lib/types";
+import { formatName } from "@/lib/validation";
 import { ChristmasDecor, TreeIcon } from "./art";
 
 export const CARD_WIDTH = 360;
@@ -24,7 +25,9 @@ export const RegistrationCard = forwardRef<
 >(function RegistrationCard({ card }, ref) {
   const isFamily = card.familyId !== null;
   const mainId = card.familyId ?? card.guardian.participantId;
-  const fullName = `${card.guardian.firstName} ${card.guardian.lastName}`;
+  const fullName = formatName(
+    `${card.guardian.firstName} ${card.guardian.lastName}`
+  );
 
   return (
     <div ref={ref} className="rc-wrap" style={{ width: CARD_WIDTH }}>
@@ -65,7 +68,7 @@ export const RegistrationCard = forwardRef<
                   {card.children.map((child) => (
                     <li key={child.participantId}>
                       <span className="rc-kid-name">
-                        {child.firstName} {child.lastName}
+                        {formatName(`${child.firstName} ${child.lastName}`)}
                       </span>
                       <span className="rc-kid-id">{child.participantId}</span>
                     </li>
