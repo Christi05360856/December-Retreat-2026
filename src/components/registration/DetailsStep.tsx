@@ -7,6 +7,11 @@ import type { FieldErrors, GuardianForm } from "./form-types";
 
 const regionOptions = REGIONS.map((r) => ({ value: r, label: r }));
 
+const attendeeTypeOptions = [
+  { value: "member", label: "Member" },
+  { value: "invitee", label: "Invitee" },
+];
+
 export function DetailsStep({
   value,
   errors,
@@ -17,6 +22,7 @@ export function DetailsStep({
   onChange: (patch: Partial<GuardianForm>) => void;
 }) {
   const err = (field: string) => errors[`guardian.${field}`];
+  const isMember = value.attendeeType === "member";
   const regionIsValid = (REGIONS as readonly string[]).includes(value.region);
   const assemblyOptions = regionIsValid
     ? assembliesForRegion(value.region as Region).map((a) => ({
@@ -24,6 +30,14 @@ export function DetailsStep({
         label: a.name,
       }))
     : [];
+
+  function setAttendeeType(next: string) {
+    if (next === "invitee") {
+      onChange({ attendeeType: next, region: "", assembly: "" });
+    } else {
+      onChange({ attendeeType: next });
+    }
+  }
 
   return (
     <div className="mt-6 space-y-5">
@@ -70,28 +84,45 @@ export function DetailsStep({
         error={err("email")}
       />
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <SelectField
-          id="guardian-region"
-          label="Region"
-          placeholder="Select region"
-          options={regionOptions}
-          value={value.region}
-          onChange={(e) => onChange({ region: e.target.value, assembly: "" })}
-          error={err("region")}
-        />
-        <SelectField
-          id="guardian-assembly"
-          label="Assembly"
-          placeholder="Select assembly"
-          options={assemblyOptions}
-          value={value.assembly}
-          disabled={!regionIsValid}
-          hint={regionIsValid ? undefined : "Choose your region first."}
-          onChange={(e) => onChange({ assembly: e.target.value })}
-          error={err("assembly")}
-        />
-      </div>
+      <SelectField
+        id="guardian-attendee-type"
+        label="I am registering as"
+        placeholder="Select one"
+        options={attendeeTypeOptions}
+        value={value.attendeeType}
+        onChange={(e) => setAttendeeType(e.target.value)}
+        error={err("attendeeType")}
+        hint={
+          value.attendeeType === "invitee"
+            ? "Invitees do not need to select a region or assembly."
+            : undefined
+        }
+      />
+
+      {isMember && (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <SelectField
+            id="guardian-region"
+            label="Region"
+            placeholder="Select region"
+            options={regionOptions}
+            value={value.region}
+            onChange={(e) => onChange({ region: e.target.value, assembly: "" })}
+            error={err("region")}
+          />
+          <SelectField
+            id="guardian-assembly"
+            label="Assembly"
+            placeholder="Select assembly"
+            options={assemblyOptions}
+            value={value.assembly}
+            disabled={!regionIsValid}
+            hint={regionIsValid ? undefined : "Choose your region first."}
+            onChange={(e) => onChange({ assembly: e.target.value })}
+            error={err("assembly")}
+          />
+        </div>
+      )}
 
       <DobFields
         idPrefix="guardian"
