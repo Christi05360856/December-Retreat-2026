@@ -151,12 +151,17 @@ export async function createRegistration(
       const createdAt = FieldValue.serverTimestamp();
       const guardianParticipantId = formatParticipantId(prefix, firstSequence);
 
+      const attendeeType = guardian.attendeeType;
+      const region = attendeeType === "member" ? guardian.region : "";
+      const assembly = attendeeType === "member" ? guardian.assembly : "";
+
       const shared = {
         groupId: groupRef.id,
         familyId,
         prefix,
-        assembly: guardian.assembly,
-        region: guardian.region,
+        attendeeType,
+        assembly,
+        region,
         status: "active",
         createdAt,
       };
@@ -166,8 +171,9 @@ export async function createRegistration(
         kind: hasChildren ? "family" : "individual",
         childCount: children.length,
         guardianRef: guardianRef.id,
-        assembly: guardian.assembly,
-        region: guardian.region,
+        attendeeType,
+        assembly,
+        region,
         status: "active",
         createdAt,
       });
@@ -260,3 +266,4 @@ export async function createRegistration(
   if (!card) throw new Error("Registration saved but could not be loaded");
   return card;
     }
+    
