@@ -36,6 +36,11 @@ export function ParticipantsView({
         Search by name, participant ID, family ID or phone number. Showing{" "}
         {PAGE_SIZE} at a time, in registration order.
       </p>
+      <p>
+        <a href="/api/admin/export" className="ad-btn ad-btn--outline">
+          Download Excel (all registrations)
+        </a>
+      </p>
 
       <form method="get" className="ad-panel ad-filters">
         <div className="ad-field ad-field--wide">
