@@ -1,6 +1,7 @@
 import { FieldPath } from "firebase-admin/firestore";
 import { getDb } from "@/lib/firebase-admin";
 import { toIso } from "@/lib/admin-format";
+import { formatName } from "@/lib/validation";
 
 export const PAGE_SIZE = 25;
 
@@ -182,7 +183,9 @@ function toLink(id: string, p: FirebaseFirestore.DocumentData): PersonLink {
   return {
     id,
     participantId: String(p.participantId ?? ""),
-    name: `${String(p.firstName ?? "")} ${String(p.lastName ?? "")}`.trim(),
+    name: formatName(
+      `${String(p.firstName ?? "")} ${String(p.lastName ?? "")}`.trim()
+    ),
     status: String(p.status ?? "active"),
   };
 }
