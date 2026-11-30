@@ -2,6 +2,7 @@ import "@/components/home/home.css";
 import type { Metadata } from "next";
 import {
   DetailsSection,
+  FaqSection,
   RegisterBand,
   SiteFooter,
   ThemeSection,
@@ -25,6 +26,7 @@ export default function DetailsPage() {
         />
         <DetailsSection />
         <ThemeSection />
+        <FaqSection />
         <RegisterBand />
       </main>
       <SiteFooter />
