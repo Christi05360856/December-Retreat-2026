@@ -39,6 +39,7 @@ async function loadRaw(): Promise<{
       email: p.email ? String(p.email) : null,
       assembly: String(p.assembly ?? ""),
       region: String(p.region ?? ""),
+      attendeeType: p.attendeeType === "invitee" ? "invitee" : "member",
       dobMonth: Number(p.dobMonth),
       dobDay: Number(p.dobDay),
       type: p.type === "child" ? "child" : "adult",
@@ -58,6 +59,7 @@ async function loadRaw(): Promise<{
       guardianRef: g.guardianRef ? String(g.guardianRef) : null,
       assembly: String(g.assembly ?? ""),
       region: String(g.region ?? ""),
+      attendeeType: g.attendeeType === "invitee" ? "invitee" : "member",
       status: String(g.status ?? "active"),
       createdAt: toIso(g.createdAt),
     };
@@ -120,6 +122,8 @@ function addSummary(workbook: ExcelJS.Workbook, data: ExportData) {
   line("Total active participants", s.totalActive);
   line("Adults / guardians", s.adults);
   line("Children", s.children);
+  line("Members", s.members);
+  line("Invitees", s.invitees);
   line("Family groups (guardian with children)", s.familyGroups);
   line("Individual registrations (no children)", s.individuals);
   line("Revoked participants (not counted above)", s.revoked);
@@ -170,6 +174,7 @@ export async function buildRegistrationWorkbook(): Promise<{
       { header: "Last name", width: 18 },
       { header: "Phone", width: 16, text: true },
       { header: "Email", width: 28 },
+      { header: "Member / Invitee", width: 14 },
       { header: "Assembly", width: 22 },
       { header: "Region", width: 12 },
       { header: "DOB month", width: 12 },
@@ -190,6 +195,7 @@ export async function buildRegistrationWorkbook(): Promise<{
       { header: "Guardian name", width: 26 },
       { header: "Guardian phone", width: 16, text: true },
       { header: "Number of children", width: 12 },
+      { header: "Member / Invitee", width: 14 },
       { header: "Assembly", width: 22 },
       { header: "Region", width: 12 },
       { header: "Registration date", width: 16 },
@@ -209,6 +215,7 @@ export async function buildRegistrationWorkbook(): Promise<{
       { header: "DOB month", width: 12 },
       { header: "DOB day", width: 9 },
       { header: "Guardian name", width: 26 },
+      { header: "Member / Invitee", width: 14 },
       { header: "Assembly", width: 22 },
       { header: "Region", width: 12 },
     ],
@@ -217,4 +224,5 @@ export async function buildRegistrationWorkbook(): Promise<{
 
   const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
   return { buffer, summary: data.summary, rowCount: data.participants.length };
-}
+    }
+  
