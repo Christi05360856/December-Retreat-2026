@@ -1,6 +1,14 @@
 export const REGIONS = ["Lagos", "Ogun", "Modakeke", "Benin"] as const;
 export type Region = (typeof REGIONS)[number];
 
+export const ATTENDEE_TYPES = ["member", "invitee"] as const;
+export type AttendeeType = (typeof ATTENDEE_TYPES)[number];
+
+export function attendeeTypeLabel(value: string | null | undefined): string {
+  if (value === "invitee") return "Invitee";
+  return "Member";
+}
+
 export type Assembly = { name: string; region: Region };
 
 export const ASSEMBLIES: readonly Assembly[] = [
