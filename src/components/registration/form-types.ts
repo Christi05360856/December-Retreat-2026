@@ -3,6 +3,7 @@ export interface GuardianForm {
   lastName: string;
   phone: string;
   email: string;
+  attendeeType: string;
   region: string;
   assembly: string;
   dobMonth: string;
@@ -49,6 +50,7 @@ export const initialForm: FormState = {
     lastName: "",
     phone: "",
     email: "",
+    attendeeType: "",
     region: "",
     assembly: "",
     dobMonth: "",
