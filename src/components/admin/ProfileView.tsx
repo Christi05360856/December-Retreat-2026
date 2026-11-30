@@ -67,8 +67,17 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
             {p.phone ? formatPhoneLocal(p.phone) : "Not required for children"}
           </Row>
           <Row label="Email">{p.email ?? "Not supplied"}</Row>
-          <Row label="Region">{p.region}</Row>
-          <Row label="Assembly">{p.assembly}</Row>
+          <Row label="Member / Invitee">
+            {p.attendeeType === "invitee" ? "Invitee" : "Member"}
+          </Row>
+          {p.attendeeType === "invitee" ? (
+            <Row label="Region / Assembly">Not applicable (invitee)</Row>
+          ) : (
+            <>
+              <Row label="Region">{p.region || "—"}</Row>
+              <Row label="Assembly">{p.assembly || "—"}</Row>
+            </>
+          )}
           <Row label="Date of birth">{formatMonthDay(p.dobMonth, p.dobDay)}</Row>
         </dl>
       </section>
