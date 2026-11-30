@@ -10,9 +10,11 @@ import { formatName, formatPhoneLocal } from "@/lib/validation";
 
 function pageHref(filters: ParticipantFilters, after: string | null): string {
   const params = new URLSearchParams();
-  (["q", "region", "assembly", "type", "status"] as const).forEach((key) => {
-    if (filters[key]) params.set(key, filters[key]);
-  });
+  (["q", "region", "assembly", "type", "status", "attendeeType"] as const).forEach(
+    (key) => {
+      if (filters[key]) params.set(key, filters[key]);
+    }
+  );
   if (after) params.set("after", after);
   const query = params.toString();
   return query ? `/admin/participants?${query}` : "/admin/participants";
@@ -26,7 +28,12 @@ export function ParticipantsView({
   result: SearchResult;
 }) {
   const hasFilter = Boolean(
-    filters.q || filters.region || filters.assembly || filters.type || filters.status
+    filters.q ||
+      filters.region ||
+      filters.assembly ||
+      filters.type ||
+      filters.status ||
+      filters.attendeeType
   );
 
   return (
@@ -90,6 +97,19 @@ export function ParticipantsView({
           </select>
         </div>
         <div className="ad-field">
+          <label htmlFor="f-attendee">Member / Invitee</label>
+          <select
+            id="f-attendee"
+            name="attendeeType"
+            className="ad-input"
+            defaultValue={filters.attendeeType}
+          >
+            <option value="">All</option>
+            <option value="member">Members</option>
+            <option value="invitee">Invitees</option>
+          </select>
+        </div>
+        <div className="ad-field">
           <label htmlFor="f-status">Status</label>
           <select id="f-status" name="status" className="ad-input" defaultValue={filters.status}>
             <option value="">All statuses</option>
@@ -128,6 +148,7 @@ export function ParticipantsView({
                   <th scope="col">Phone</th>
                   <th scope="col">Family ID</th>
                   <th scope="col">Assembly</th>
+                  <th scope="col">Member / Invitee</th>
                   <th scope="col">Type</th>
                   <th scope="col">Status</th>
                 </tr>
@@ -146,8 +167,17 @@ export function ParticipantsView({
                     <td>{row.phone ? formatPhoneLocal(row.phone) : "—"}</td>
                     <td>{row.familyId ?? "—"}</td>
                     <td>
-                      {row.assembly}
-                      <small className="ad-muted"> {row.region}</small>
+                      {row.attendeeType === "invitee" ? (
+                        <span className="ad-muted">—</span>
+                      ) : (
+                        <>
+                          {row.assembly}
+                          <small className="ad-muted"> {row.region}</small>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {row.attendeeType === "invitee" ? "Invitee" : "Member"}
                     </td>
                     <td>{row.type === "child" ? "Child" : "Adult"}</td>
                     <td>
