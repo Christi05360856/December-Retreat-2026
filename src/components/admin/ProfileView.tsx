@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDateTime } from "@/lib/admin-format";
 import type { Profile } from "@/lib/admin-participants";
+import { EditParticipant } from "./EditParticipant";
 import { formatMonthDay } from "@/lib/dates";
 import { formatName, formatPhoneLocal } from "@/lib/validation";
 
@@ -70,6 +71,10 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
           <Row label="Date of birth">{formatMonthDay(p.dobMonth, p.dobDay)}</Row>
         </dl>
       </section>
+
+      {p.status !== "revoked" && p.groupStatus !== "revoked" && (
+        <EditParticipant profile={p} />
+      )}
 
       <section className="ad-panel">
         <h2>{p.type === "child" ? "Guardian" : "Children"}</h2>
