@@ -5,6 +5,7 @@ import {
   isAssemblyInRegion,
 } from "@/lib/constants";
 import { normalizeNameKey } from "@/lib/ids";
+import { formatName } from "@/lib/names";
 
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u;
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -23,18 +24,8 @@ export function formatPhoneLocal(e164: string): string {
   return e164.startsWith("+234") ? "0" + e164.slice(4) : e164;
 }
 
-/*
-  Makes every name start with a capital letter: "ade wale", "ADE WALE" and
-  "Ade Wale" all become "Ade Wale". Names typed with capitals inside
-  (like "McDonald") are left as typed. Works for hyphens and apostrophes too.
-*/
-export function formatName(value: string): string {
-  return value.replace(/[\p{L}\p{M}]+/gu, (word) => {
-    const rest = word.slice(1);
-    const mixed = /\p{Ll}/u.test(rest) && /\p{Lu}/u.test(rest);
-    return word.charAt(0).toUpperCase() + (mixed ? rest : rest.toLowerCase());
-  });
-}
+/* One shared name formatter lives in names.ts; re-exported so existing imports keep working. */
+export { formatName } from "@/lib/names";
 
 const nameSchema = z
   .string({ required_error: "This field is required" })
@@ -172,3 +163,17 @@ export const registrationSchema = z
   });
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;
+
+/* The same rules are used when an administrator edits a record. */
+export const adultFieldsSchema = guardianSchema;
+export const childFieldsSchema = childSchema;
+
+export const editRequestSchema = z.object({
+  fields: z.record(z.unknown()),
+  expectedUpdatedAt: z.string().max(40).nullable().default(null),
+  reason: z
+    .string()
+    .trim()
+    .max(200, "Please keep the reason under 200 characters")
+    .optional(),
+});
