@@ -5,7 +5,8 @@ import {
   type ParticipantFilters,
   type SearchResult,
 } from "@/lib/admin-participants";
-import { formatPhoneLocal } from "@/lib/validation";
+import { formatName, formatPhoneLocal } from "@/lib/validation";
+
 
 function pageHref(filters: ParticipantFilters, after: string | null): string {
   const params = new URLSearchParams();
@@ -135,7 +136,7 @@ export function ParticipantsView({
                       </Link>
                     </td>
                     <td>
-                      {row.firstName} {row.lastName}
+                      {formatName(`${row.firstName} ${row.lastName}`)}
                     </td>
                     <td>{row.phone ? formatPhoneLocal(row.phone) : "—"}</td>
                     <td>{row.familyId ?? "—"}</td>
