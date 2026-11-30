@@ -52,8 +52,16 @@ export function ReviewStep({
           <Row label="Name" value={formatName(`${g.firstName.trim()} ${g.lastName.trim()}`)} />
           <Row label="Phone" value={phoneDisplay} />
           <Row label="Email" value={g.email.trim() || "Not provided"} />
-          <Row label="Region" value={g.region} />
-          <Row label="Assembly" value={g.assembly} />
+          <Row
+            label="Registering as"
+            value={g.attendeeType === "invitee" ? "Invitee" : "Member"}
+          />
+          {g.attendeeType === "member" && (
+            <>
+              <Row label="Region" value={g.region} />
+              <Row label="Assembly" value={g.assembly} />
+            </>
+          )}
           <Row
             label="Date of birth"
             value={formatMonthDay(Number(g.dobMonth), Number(g.dobDay))}
