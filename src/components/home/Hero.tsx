@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { GiftBox } from "@/components/gift/GiftBox";
 import { UiIcon } from "@/components/gift/art";
 import { EVENT } from "@/lib/constants";
+import { HERO } from "@/lib/content";
 
 type SnowStyle = CSSProperties & Record<`--${string}`, string>;
 
@@ -34,14 +35,13 @@ export function Hero() {
 
       <div className="hm-container hm-hero-grid">
         <div className="hm-hero-copy">
-          <p className="hm-eyebrow hm-eyebrow--light">
-            {EVENT.church} presents
-          </p>
+          <p className="hm-eyebrow hm-eyebrow--light">{HERO.eyebrow}</p>
           <h1 id="hero-title" className="hm-h1">
-            National December Retreat <span className="hm-gold">2026</span>
+            {HERO.heading}
           </h1>
           <p className="hm-theme">{EVENT.theme}</p>
           <p className="hm-scripture">({EVENT.scripture})</p>
+          <p className="hm-hero-support">{HERO.support}</p>
 
           <ul className="hm-facts">
             <li>
@@ -66,10 +66,10 @@ export function Hero() {
 
           <div className="hm-cta-row">
             <Link href="/register" className="hm-btn hm-btn--gold hm-btn--lg">
-              Register for the Retreat
+              {HERO.primaryCta}
             </Link>
             <Link href="/details" className="hm-link-light">
-              See event details
+              {HERO.secondaryCta}
             </Link>
           </div>
         </div>
