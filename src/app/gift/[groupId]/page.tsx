@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GiftExperience } from "@/components/gift/GiftExperience";
 import { EVENT } from "@/lib/constants";
+import { formatName } from "@/lib/names";
 import { loadFamilyCard } from "@/lib/registration";
 
 export const dynamic = "force-dynamic";
@@ -58,13 +59,13 @@ export default async function GiftPage({
                 : `Registration ID: ${card.guardian.participantId}`}
             </h1>
             <p className="mt-2">
-              {card.guardian.firstName} {card.guardian.lastName} ·{" "}
+              {formatName(`${card.guardian.firstName} ${card.guardian.lastName}`)} ·{" "}
               {card.guardian.participantId}
             </p>
             <ul className="mt-2">
               {card.children.map((child) => (
                 <li key={child.participantId}>
-                  {child.firstName} {child.lastName} · {child.participantId}
+                  {formatName(`${child.firstName} ${child.lastName}`)} · {child.participantId}
                 </li>
               ))}
             </ul>
