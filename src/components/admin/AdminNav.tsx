@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/admin", label: "Overview", exact: true, ownerOnly: false },
   { href: "/admin/participants", label: "Participants", exact: false, ownerOnly: false },
   { href: "/admin/admins", label: "Admin Access", exact: false, ownerOnly: true },
+  { href: "/admin/activity", label: "Activity", exact: false, ownerOnly: true },
 ];
 
 export function AdminNav({ isOwner }: { isOwner: boolean }) {
