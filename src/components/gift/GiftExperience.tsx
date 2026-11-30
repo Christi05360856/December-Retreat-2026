@@ -1,5 +1,6 @@
 "use client";
 
+import { formatName } from "@/lib/names";
 import "./gift.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
@@ -215,7 +216,7 @@ export function GiftExperience({ card }: { card: FamilyCard }) {
           className="gx-rise text-center text-sm font-semibold uppercase tracking-[0.25em] text-gold-300"
           style={delay(0)}
         >
-          Merry Christmas, {card.guardian.firstName}!
+          Merry Christmas, {formatName(card.guardian.firstName)}!
         </p>
 
         <div className="gx-card-wrap">
@@ -286,4 +287,4 @@ export function GiftExperience({ card }: { card: FamilyCard }) {
       {toast}
     </>
   );
-}
+        }
