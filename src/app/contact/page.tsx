@@ -1,4 +1,5 @@
 import "@/components/home/home.css";
+import "@/components/support/support.css";
 import type { Metadata } from "next";
 import {
   ContactSection,
@@ -7,6 +8,7 @@ import {
 } from "@/components/home/HomeSections";
 import { PageHeader } from "@/components/home/PageHeader";
 import { SiteHeader } from "@/components/home/SiteHeader";
+import { SupportChat } from "@/components/support/SupportChat";
 import { EVENT } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -20,8 +22,13 @@ export default function ContactPage() {
       <main id="main">
         <PageHeader
           title="Contact us"
-          subtitle="We would love to hear from you."
+          subtitle="Message the admin or call us directly."
         />
+        <section className="hm-section">
+          <div className="hm-container">
+            <SupportChat />
+          </div>
+        </section>
         <ContactSection />
         <FollowSection />
       </main>
