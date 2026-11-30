@@ -34,6 +34,7 @@ const LABELS: Record<string, string> = {
   email: "email",
   assembly: "assembly",
   region: "region",
+  attendeeType: "member / invitee",
   dobMonth: "birth month",
   dobDay: "birth day",
 };
@@ -112,6 +113,7 @@ export async function editParticipant(input: {
             "lastName",
             "phone",
             "email",
+            "attendeeType",
             "assembly",
             "region",
             "dobMonth",
@@ -121,18 +123,48 @@ export async function editParticipant(input: {
     const before: Record<string, unknown> = {};
     const after: Record<string, unknown> = {};
     for (const key of keys) {
-      const oldValue = p[key] ?? null;
-      const newValue = next[key] ?? null;
+      const oldValue =
+        key === "attendeeType"
+          ? p.attendeeType === "invitee"
+            ? "invitee"
+            : "member"
+          : (p[key] ?? null);
+      let newValue = next[key] ?? null;
+      if (key === "attendeeType") {
+        newValue = newValue === "invitee" ? "invitee" : "member";
+      }
       if (!sameValue(oldValue, newValue)) {
         before[key] = oldValue;
         after[key] = newValue;
       }
     }
+
+    /* Invitees have no region or assembly. */
+    if (type === "adult") {
+      const nextType =
+        (after.attendeeType as string | undefined) ??
+        (p.attendeeType === "invitee" ? "invitee" : "member");
+      if (nextType === "invitee") {
+        if ((p.region ?? "") !== "") {
+          before.region = p.region ?? "";
+          after.region = "";
+        }
+        if ((p.assembly ?? "") !== "") {
+          before.assembly = p.assembly ?? "";
+          after.assembly = "";
+        }
+      }
+    }
+
     const changed = Object.keys(after);
     if (changed.length === 0) return { changed };
 
     /* The duplicate lock follows the name (and phone for adults). */
     const merged = { ...p, ...after } as Record<string, unknown>;
+    if (type === "adult" && merged.attendeeType === "invitee") {
+      merged.region = "";
+      merged.assembly = "";
+    }
     const newLockId =
       type === "child"
         ? lockId([
@@ -161,7 +193,8 @@ export async function editParticipant(input: {
     }
 
     const familyMoves =
-      type === "adult" && ("region" in after || "assembly" in after);
+      type === "adult" &&
+      ("region" in after || "assembly" in after || "attendeeType" in after);
     const childrenSnap = familyMoves
       ? await tx.get(db.collection("participants").where("groupId", "==", p.groupId))
       : null;
@@ -190,11 +223,12 @@ export async function editParticipant(input: {
       });
     }
 
-    /* Children always share their guardian's assembly and region. */
+    /* Children inherit guardian's attendee type, assembly and region. */
     if (familyMoves) {
       const place = {
-        assembly: String(merged.assembly),
-        region: String(merged.region),
+        attendeeType: String(merged.attendeeType ?? "member"),
+        assembly: String(merged.assembly ?? ""),
+        region: String(merged.region ?? ""),
       };
       tx.update(groupRef, place);
       for (const kid of kids) {
@@ -220,4 +254,4 @@ export async function editParticipant(input: {
 
     return { changed };
   });
-}
+        }
