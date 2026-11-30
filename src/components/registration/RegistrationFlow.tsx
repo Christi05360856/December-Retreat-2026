@@ -61,6 +61,7 @@ function toErrors(issues: { path: string; message: string }[]): FieldErrors {
 
 function buildPayload(form: FormState, requestKey: string) {
   const g = form.guardian;
+  const isMember = g.attendeeType === "member";
   return {
     requestKey,
     guardian: {
@@ -68,8 +69,9 @@ function buildPayload(form: FormState, requestKey: string) {
       lastName: g.lastName,
       phone: g.phone,
       email: g.email,
-      region: g.region,
-      assembly: g.assembly,
+      attendeeType: g.attendeeType,
+      region: isMember ? g.region : "",
+      assembly: isMember ? g.assembly : "",
       dobMonth: g.dobMonth,
       dobDay: g.dobDay,
     },
@@ -461,4 +463,5 @@ export function RegistrationFlow() {
       )}
     </form>
   );
-}
+      }
+         
