@@ -35,6 +35,7 @@ export default async function ParticipantsPage({
     assembly: oneOf(pick(params, "assembly"), ASSEMBLIES.map((a) => a.name)),
     type: oneOf(pick(params, "type"), ["adult", "child"]),
     status: oneOf(pick(params, "status"), ["active", "revoked"]),
+    attendeeType: oneOf(pick(params, "attendeeType"), ["member", "invitee"]),
     after: /^[A-Za-z0-9]{10,40}$/.test(after) ? after : "",
   };
 
