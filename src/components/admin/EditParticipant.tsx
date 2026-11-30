@@ -14,6 +14,7 @@ type Form = {
   lastName: string;
   phone: string;
   email: string;
+  attendeeType: string;
   region: string;
   assembly: string;
   dobMonth: string;
@@ -25,6 +26,7 @@ const LABEL: Record<keyof Form, string> = {
   lastName: "Last name",
   phone: "Phone",
   email: "Email",
+  attendeeType: "Member / Invitee",
   region: "Region",
   assembly: "Assembly",
   dobMonth: "Birth month",
@@ -37,6 +39,7 @@ function initial(p: Profile): Form {
     lastName: formatName(p.lastName),
     phone: p.phone ? formatPhoneLocal(p.phone) : "",
     email: p.email ?? "",
+    attendeeType: p.attendeeType === "invitee" ? "invitee" : "member",
     region: p.region,
     assembly: p.assembly,
     dobMonth: String(p.dobMonth),
@@ -59,15 +62,32 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
   const original = initial(p);
   const fields: (keyof Form)[] = isChild
     ? ["firstName", "lastName", "dobMonth", "dobDay"]
-    : ["firstName", "lastName", "phone", "email", "region", "assembly", "dobMonth", "dobDay"];
+    : [
+        "firstName",
+        "lastName",
+        "phone",
+        "email",
+        "attendeeType",
+        "region",
+        "assembly",
+        "dobMonth",
+        "dobDay",
+      ];
   const changes = fields.filter((k) => form[k].trim() !== original[k].trim());
   const movesFamily =
-    !isChild && (changes.includes("region") || changes.includes("assembly"));
+    !isChild &&
+    (changes.includes("region") ||
+      changes.includes("assembly") ||
+      changes.includes("attendeeType"));
 
   function set<K extends keyof Form>(key: K, value: string) {
     setForm((f) => {
       const next = { ...f, [key]: value };
       if (key === "region") next.assembly = "";
+      if (key === "attendeeType" && value === "invitee") {
+        next.region = "";
+        next.assembly = "";
+      }
       if (key === "dobMonth" && Number(next.dobDay) > daysInMonth(Number(value))) {
         next.dobDay = "";
       }
@@ -84,8 +104,11 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
     }
     if (!isChild) {
       if (!form.phone.trim()) missing.phone = "Required";
-      if (!form.region) missing.region = "Required";
-      if (!form.assembly) missing.assembly = "Required";
+      if (!form.attendeeType) missing.attendeeType = "Required";
+      if (form.attendeeType === "member") {
+        if (!form.region) missing.region = "Required";
+        if (!form.assembly) missing.assembly = "Required";
+      }
     }
     if (Object.keys(missing).length > 0) {
       setFieldErrors(missing);
@@ -111,8 +134,9 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
       Object.assign(body, {
         phone: form.phone,
         email: form.email,
-        region: form.region,
-        assembly: form.assembly,
+        attendeeType: form.attendeeType,
+        region: form.attendeeType === "member" ? form.region : "",
+        assembly: form.attendeeType === "member" ? form.assembly : "",
       });
     }
     try {
@@ -221,20 +245,38 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
               <Err k="email" />
             </div>
             <div className="ad-field">
-              <label htmlFor="e-region">Region</label>
-              <select id="e-region" className="ad-input" value={form.region} onChange={(e) => set("region", e.target.value)}>
-                {REGIONS.map((r) => (<option key={r} value={r}>{r}</option>))}
+              <label htmlFor="e-attendee">Member / Invitee</label>
+              <select
+                id="e-attendee"
+                className="ad-input"
+                value={form.attendeeType}
+                onChange={(e) => set("attendeeType", e.target.value)}
+              >
+                <option value="member">Member</option>
+                <option value="invitee">Invitee</option>
               </select>
-              <Err k="region" />
+              <Err k="attendeeType" />
             </div>
-            <div className="ad-field">
-              <label htmlFor="e-assembly">Assembly</label>
-              <select id="e-assembly" className="ad-input" value={form.assembly} onChange={(e) => set("assembly", e.target.value)}>
-                <option value="">Select an assembly</option>
-                {assemblies.map((a) => (<option key={a.name} value={a.name}>{a.name}</option>))}
-              </select>
-              <Err k="assembly" />
-            </div>
+            {form.attendeeType === "member" && (
+              <>
+                <div className="ad-field">
+                  <label htmlFor="e-region">Region</label>
+                  <select id="e-region" className="ad-input" value={form.region} onChange={(e) => set("region", e.target.value)}>
+                    <option value="">Select a region</option>
+                    {REGIONS.map((r) => (<option key={r} value={r}>{r}</option>))}
+                  </select>
+                  <Err k="region" />
+                </div>
+                <div className="ad-field">
+                  <label htmlFor="e-assembly">Assembly</label>
+                  <select id="e-assembly" className="ad-input" value={form.assembly} onChange={(e) => set("assembly", e.target.value)}>
+                    <option value="">Select an assembly</option>
+                    {assemblies.map((a) => (<option key={a.name} value={a.name}>{a.name}</option>))}
+                  </select>
+                  <Err k="assembly" />
+                </div>
+              </>
+            )}
           </>
         )}
         <div className="ad-field">
@@ -258,8 +300,8 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
         </div>
         {isChild && (
           <p className="ad-muted ad-field--wide">
-            Assembly and region follow the guardian, so they are changed on the
-            guardian&apos;s record.
+            Member / invitee status, assembly and region follow the guardian, so
+            they are changed on the guardian&apos;s record.
           </p>
         )}
         {error && <p role="alert" className="ad-error ad-field--wide">{error}</p>}
@@ -281,7 +323,7 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
         title="Save these changes?"
         message={`${summary}.${
           movesFamily && kidCount > 0
-            ? ` This also moves ${kidCount} ${kidCount === 1 ? "child" : "children"} to the new assembly and region.`
+            ? ` This also updates ${kidCount} ${kidCount === 1 ? "child" : "children"} (member/invitee, assembly and region follow the guardian).`
             : ""
         } The old values stay in the activity history.`}
         confirmLabel="Yes, save changes"
@@ -290,4 +332,5 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
       />
     </section>
   );
-}
+                                         }
+      
