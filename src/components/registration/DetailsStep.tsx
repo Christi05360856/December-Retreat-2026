@@ -92,11 +92,6 @@ export function DetailsStep({
         value={value.attendeeType}
         onChange={(e) => setAttendeeType(e.target.value)}
         error={err("attendeeType")}
-        hint={
-          value.attendeeType === "invitee"
-            ? "Invitees do not need to select a region or assembly."
-            : undefined
-        }
       />
 
       {isMember && (
