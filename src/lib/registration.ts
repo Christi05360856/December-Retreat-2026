@@ -26,7 +26,7 @@ export class RegistrationConflictError extends Error {
   }
 }
 
-function lockId(parts: (string | number)[]): string {
+export function lockId(parts: (string | number)[]): string {
   return createHash("sha256").update(parts.join("|")).digest("hex");
 }
 
@@ -43,8 +43,10 @@ export async function loadFamilyCard(
   const group = groupSnap.data();
   if (!group) return null;
 
+  /* A revoked child is left off the card. */
   const people = participantsSnap.docs
     .map((d) => d.data())
+    .filter((p) => p.type === "adult" || p.status !== "revoked")
     .sort((a, b) => Number(a.sequence) - Number(b.sequence));
 
   const toPerson = (p: FirebaseFirestore.DocumentData): CardPerson => ({
@@ -59,7 +61,10 @@ export async function loadFamilyCard(
   return {
     groupId,
     familyId: group.familyId ? String(group.familyId) : null,
-    status: group.status === "revoked" ? "revoked" : "active",
+    status:
+      group.status === "revoked" || guardian.status === "revoked"
+        ? "revoked"
+        : "active",
     guardian: toPerson(guardian),
     children: people.filter((p) => p.type === "child").map(toPerson),
   };
@@ -254,4 +259,4 @@ export async function createRegistration(
   const card = await loadFamilyCard(result.groupId);
   if (!card) throw new Error("Registration saved but could not be loaded");
   return card;
-}
+    }
