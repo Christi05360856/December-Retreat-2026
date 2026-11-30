@@ -11,6 +11,7 @@ export interface ParticipantFilters {
   assembly: string;
   type: string;
   status: string;
+  attendeeType: string;
   after: string;
 }
 
@@ -25,6 +26,7 @@ export interface ParticipantRow {
   region: string;
   type: string;
   status: string;
+  attendeeType: string;
 }
 
 export interface SearchResult {
@@ -34,6 +36,12 @@ export interface SearchResult {
 }
 
 const FAMILY_ID = /_FAM-\d+$/i;
+
+function resolveAttendeeType(p: FirebaseFirestore.DocumentData): string {
+  const raw = p.attendeeType;
+  if (raw === "invitee") return "invitee";
+  return "member";
+}
 
 function toRow(d: FirebaseFirestore.QueryDocumentSnapshot): ParticipantRow {
   const p = d.data();
@@ -48,6 +56,7 @@ function toRow(d: FirebaseFirestore.QueryDocumentSnapshot): ParticipantRow {
     region: String(p.region ?? ""),
     type: String(p.type ?? ""),
     status: String(p.status ?? "active"),
+    attendeeType: resolveAttendeeType(p),
   };
 }
 
@@ -95,13 +104,19 @@ export async function searchParticipants(
     ["type", f.type],
     ["status", f.status],
   ];
+  /* attendeeType "member" must treat missing field as member (legacy records). */
+  const attendeeFilter = f.attendeeType;
+  if (attendeeFilter === "invitee") {
+    filters.push(["attendeeType", "invitee"]);
+  }
   const active = filters.filter(([, value]) => value);
+  const memberInMemory = attendeeFilter === "member";
 
   /* With no search word, the filters can go straight into the query. */
-  if (mode === "none") {
+  if (mode === "none" && !memberInMemory) {
     for (const [field, value] of active) base = base.where(field, "==", value);
   }
-  const checkInMemory = mode === "search";
+  const checkInMemory = mode === "search" || memberInMemory;
   const needsScan = checkInMemory || extraWords.length > 0;
 
   base = base.orderBy(FieldPath.documentId());
@@ -121,10 +136,15 @@ export async function searchParticipants(
       const tokens: string[] = Array.isArray(data.searchTokens)
         ? data.searchTokens
         : [];
+      const passesFilters =
+        !checkInMemory ||
+        active.every(([field, value]) => String(data[field]) === value);
+      const passesMember =
+        !memberInMemory || resolveAttendeeType(data) === "member";
       const passes =
         extraWords.every((w) => tokens.includes(w)) &&
-        (!checkInMemory ||
-          active.every(([field, value]) => String(data[field]) === value));
+        passesFilters &&
+        passesMember;
       if (passes) rows.push(toRow(d));
       if (rows.length > PAGE_SIZE) break;
     }
@@ -168,6 +188,7 @@ export interface Profile {
   email: string | null;
   assembly: string;
   region: string;
+  attendeeType: string;
   dobMonth: number;
   dobDay: number;
   type: "adult" | "child";
@@ -226,6 +247,7 @@ export async function loadProfile(id: string): Promise<Profile | null> {
     email: p.email ? String(p.email) : null,
     assembly: String(p.assembly ?? ""),
     region: String(p.region ?? ""),
+    attendeeType: resolveAttendeeType(p),
     dobMonth: Number(p.dobMonth),
     dobDay: Number(p.dobDay),
     type,
