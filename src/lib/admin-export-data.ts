@@ -15,6 +15,7 @@ export interface RawParticipant {
   email: string | null;
   assembly: string;
   region: string;
+  attendeeType: string;
   dobMonth: number;
   dobDay: number;
   type: "adult" | "child";
@@ -31,6 +32,7 @@ export interface RawGroup {
   guardianRef: string | null;
   assembly: string;
   region: string;
+  attendeeType: string;
   status: string;
   createdAt: string | null;
 }
@@ -44,6 +46,8 @@ export interface ExportData {
     familyGroups: number;
     individuals: number;
     revoked: number;
+    members: number;
+    invitees: number;
     byRegion: { label: string; count: number }[];
     byAssembly: { label: string; region: string; count: number }[];
   };
@@ -90,6 +94,8 @@ export function shapeExport(
   const byId = new Map(sorted.map((p) => [p.id, p]));
   const active = sorted.filter((p) => p.status !== "revoked");
 
+  const invitees = active.filter((p) => p.attendeeType === "invitee").length;
+
   const summary: ExportData["summary"] = {
     exportedAt,
     totalActive: active.length,
@@ -102,6 +108,8 @@ export function shapeExport(
       (g) => g.status !== "revoked" && g.kind !== "family"
     ).length,
     revoked: sorted.length - active.length,
+    members: active.length - invitees,
+    invitees,
     byRegion: REGIONS.map((label) => ({
       label,
       count: active.filter((p) => p.region === label).length,
@@ -121,6 +129,7 @@ export function shapeExport(
     formatName(p.lastName),
     p.phone ? formatPhoneLocal(p.phone) : "",
     p.email ?? "",
+    p.attendeeType === "invitee" ? "Invitee" : "Member",
     p.assembly,
     p.region,
     monthName(p.dobMonth),
@@ -140,11 +149,16 @@ export function shapeExport(
       const kids = active.filter(
         (p) => p.groupId === g.id && p.type === "child"
       ).length;
+      const attendee =
+        g.attendeeType === "invitee" || guardian?.attendeeType === "invitee"
+          ? "Invitee"
+          : "Member";
       return [
         g.familyId ?? "",
         fullName(guardian),
         guardian?.phone ? formatPhoneLocal(guardian.phone) : "",
         kids,
+        attendee,
         g.assembly,
         g.region,
         formatLagosDate(g.createdAt),
@@ -163,6 +177,7 @@ export function shapeExport(
       monthName(p.dobMonth),
       p.dobDay,
       p.guardianRef ? fullName(byId.get(p.guardianRef)) : "",
+      p.attendeeType === "invitee" ? "Invitee" : "Member",
       p.assembly,
       p.region,
     ]);
@@ -173,4 +188,4 @@ export function shapeExport(
     families: familyRows,
     children: childRows,
   };
-}
+          }
