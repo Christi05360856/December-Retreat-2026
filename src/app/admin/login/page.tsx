@@ -29,8 +29,8 @@ export default async function AdminLoginPage() {
         />
         <h1 className="ad-login-title">Admin sign-in</h1>
         <p className="ad-login-text">
-          For approved retreat staff only. Enter your approved email address and
-          we will send you a one-time sign-in link.
+          For approved retreat staff only. Enter your approved email address.
+          Already Approved, Sign In.
         </p>
         <LoginForm />
         <Link href="/" className="ad-login-back">
