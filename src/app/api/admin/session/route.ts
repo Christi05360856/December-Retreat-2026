@@ -11,20 +11,26 @@ import { writeAudit } from "@/lib/audit";
 import { getAdminAuth, getDb } from "@/lib/firebase-admin";
 import { allowAction, clientIp } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/request-guard";
+import {
+  DEVICE_COOKIE,
+  DEVICE_MAX_AGE_SECONDS,
+  deviceCookieOptions,
+  registerTrustedDevice,
+} from "@/lib/trusted-device";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const isProduction = process.env.NODE_ENV === "production";
 
-/* The same message for every failure, so it never reveals who is approved. */
-const GENERIC_FAILURE = "Sign-in failed. Please request a new link and try again.";
+const GENERIC_FAILURE =
+  "Sign-in failed. Please request a new link and try again.";
 
 function fail(error: string, status: number) {
   return NextResponse.json({ ok: false, error }, { status });
 }
 
-function cookieOptions(maxAge: number) {
+function sessionCookieOptions(maxAge: number) {
   return {
     httpOnly: true,
     secure: isProduction,
@@ -48,12 +54,19 @@ async function tryAudit(entry: Parameters<typeof writeAudit>[0]) {
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return fail("Invalid request.", 403);
 
-  let idToken: unknown;
+  let body: { idToken?: unknown; viaTrustedDevice?: unknown };
   try {
-    idToken = ((await request.json()) as { idToken?: unknown }).idToken;
+    body = (await request.json()) as {
+      idToken?: unknown;
+      viaTrustedDevice?: unknown;
+    };
   } catch {
     return fail("Invalid request.", 400);
   }
+
+  const idToken = body.idToken;
+  const viaTrustedDevice = body.viaTrustedDevice === true;
+
   if (typeof idToken !== "string" || idToken.length < 20) {
     return fail("Invalid request.", 400);
   }
@@ -66,12 +79,22 @@ export async function POST(request: Request) {
     const auth = getAdminAuth();
     const decoded = await auth.verifyIdToken(idToken);
     const email = decoded.email ? normalizeEmail(decoded.email) : null;
+    const provider = decoded.firebase?.sign_in_provider;
 
-    /* Only the emailed sign-in link is accepted (it signs in as "password"). */
-    const usedEmailLink = decoded.firebase?.sign_in_provider === "password";
-    const verified = decoded.email_verified === true && usedEmailLink;
-    const record = email && verified ? await resolveAdminByEmail(email) : null;
+    /*
+      Accept:
+      - Email link sign-in (provider "password") with verified email
+      - Trusted-device custom token (provider "custom") when viaTrustedDevice is set
+    */
+    const usedEmailLink = provider === "password" && decoded.email_verified === true;
+    const usedTrusted =
+      viaTrustedDevice && provider === "custom" && Boolean(email);
 
+    if (!usedEmailLink && !usedTrusted) {
+      return fail(GENERIC_FAILURE, 401);
+    }
+
+    const record = email ? await resolveAdminByEmail(email) : null;
     if (!email || !record) {
       if (email) {
         await tryAudit({
@@ -86,7 +109,6 @@ export async function POST(request: Request) {
       return fail(GENERIC_FAILURE, 401);
     }
 
-    /* Firebase only allows a session cookie shortly after a fresh sign-in. */
     const sessionCookie = await auth.createSessionCookie(idToken, {
       expiresIn: SESSION_MAX_AGE_SECONDS * 1000,
     });
@@ -108,18 +130,46 @@ export async function POST(request: Request) {
     await tryAudit({
       adminEmail: email,
       adminUid: decoded.uid,
-      action: "admin.sign_in",
+      action: viaTrustedDevice ? "admin.sign_in_trusted" : "admin.sign_in",
       targetType: "admin",
       targetId: email,
-      summary: "Signed in",
+      summary: viaTrustedDevice
+        ? "Signed in via trusted device"
+        : "Signed in",
     });
 
     const response = NextResponse.json({ ok: true });
     response.cookies.set({
       name: SESSION_COOKIE,
       value: sessionCookie,
-      ...cookieOptions(SESSION_MAX_AGE_SECONDS),
+      ...sessionCookieOptions(SESSION_MAX_AGE_SECONDS),
     });
+
+    /*
+      After a fresh email-link verification, register this browser as a
+      trusted device for 12 hours. Trusted-device re-logins keep the existing
+      device cookie (do not mint a new one every time).
+    */
+    if (usedEmailLink) {
+      try {
+        const { credential } = await registerTrustedDevice({
+          adminUid: decoded.uid,
+          adminEmail: email,
+        });
+        response.cookies.set({
+          name: DEVICE_COOKIE,
+          value: credential,
+          ...deviceCookieOptions(DEVICE_MAX_AGE_SECONDS),
+        });
+      } catch (err) {
+        console.error(
+          "Trusted device registration failed:",
+          err instanceof Error ? err.message : "unknown"
+        );
+        // Session still succeeds; device trust is best-effort.
+      }
+    }
+
     return response;
   } catch (error) {
     console.error(
@@ -130,7 +180,11 @@ export async function POST(request: Request) {
   }
 }
 
-/* Sign out: ends the session for real, not just the cookie in this browser. */
+/*
+  Sign out: clear the active session cookie only.
+  Do NOT revoke Firebase refresh tokens (would disrupt other sessions).
+  Do NOT clear or revoke the trusted-device cookie / record.
+*/
 export async function DELETE(request: Request) {
   if (!isSameOrigin(request)) return fail("Invalid request.", 403);
 
@@ -139,7 +193,6 @@ export async function DELETE(request: Request) {
     try {
       const auth = getAdminAuth();
       const decoded = await auth.verifySessionCookie(token, false);
-      await auth.revokeRefreshTokens(decoded.sub);
       if (decoded.email) {
         await tryAudit({
           adminEmail: normalizeEmail(decoded.email),
@@ -151,11 +204,15 @@ export async function DELETE(request: Request) {
         });
       }
     } catch {
-      // The cookie is cleared below even if the session was already invalid.
+      // Cookie is cleared below even if the session was already invalid.
     }
   }
 
   const response = NextResponse.json({ ok: true });
-  response.cookies.set({ name: SESSION_COOKIE, value: "", ...cookieOptions(0) });
+  response.cookies.set({
+    name: SESSION_COOKIE,
+    value: "",
+    ...sessionCookieOptions(0),
+  });
   return response;
 }
