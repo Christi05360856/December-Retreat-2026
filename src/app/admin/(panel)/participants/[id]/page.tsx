@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ProfileView } from "@/components/admin/ProfileView";
 import { requireAdmin } from "@/lib/admin-auth";
 import { loadProfile } from "@/lib/admin-participants";
+import { loadFamilyCard } from "@/lib/registration";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +17,8 @@ export default async function ParticipantProfilePage({
 
   const profile = await loadProfile(id);
   if (!profile) notFound();
-  return <ProfileView profile={profile} />;
+
+  const card = await loadFamilyCard(profile.groupId);
+
+  return <ProfileView profile={profile} card={card} />;
 }
