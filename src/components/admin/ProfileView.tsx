@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { formatDateTime } from "@/lib/admin-format";
 import type { Profile } from "@/lib/admin-participants";
+import type { FamilyCard } from "@/lib/types";
 import { EditParticipant } from "./EditParticipant";
+import { AdminCardDownload } from "./AdminCardDownload";
 import { RegistrationStatus } from "./RegistrationStatus";
 import { formatMonthDay } from "@/lib/dates";
 import { formatName, formatPhoneLocal } from "@/lib/validation";
@@ -24,7 +26,13 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function ProfileView({ profile: p }: { profile: Profile }) {
+export function ProfileView({
+  profile: p,
+  card,
+}: {
+  profile: Profile;
+  card: FamilyCard | null;
+}) {
   return (
     <>
       <p className="ad-crumb">
@@ -39,8 +47,12 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
       </p>
 
       {p.status !== p.groupStatus && p.groupStatus === "revoked" && (
-        <p className="ad-note">This person&apos;s family registration is revoked.</p>
+        <p className="ad-note">
+          This person&apos;s family registration is revoked.
+        </p>
       )}
+
+      {card && <AdminCardDownload card={card} />}
 
       <section className="ad-panel">
         <h2>Registration</h2>
@@ -54,7 +66,9 @@ export function ProfileView({ profile: p }: { profile: Profile }) {
             <StatusBadge status={p.status} />
           </Row>
           <Row label="Registered on">{formatDateTime(p.createdAt)}</Row>
-          {p.updatedAt && <Row label="Last edited">{formatDateTime(p.updatedAt)}</Row>}
+          {p.updatedAt && (
+            <Row label="Last edited">{formatDateTime(p.updatedAt)}</Row>
+          )}
         </dl>
       </section>
 
