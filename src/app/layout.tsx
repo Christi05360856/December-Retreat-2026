@@ -22,12 +22,39 @@ const script = Dancing_Script({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
+  "https://december2026.vercel.app";
+
+const title = `${EVENT.title} | ${EVENT.church}`;
+const description = `\( {EVENT.theme} ( \){EVENT.scripture}). ${EVENT.dateDisplay}, ${EVENT.venueName}.`;
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
-  ),
-  title: `${EVENT.title} | ${EVENT.church}`,
-  description: `${EVENT.theme} (${EVENT.scripture}). ${EVENT.dateDisplay}, ${EVENT.venueName}.`,
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  openGraph: {
+    type: "website",
+    locale: "en_NG",
+    url: siteUrl,
+    siteName: EVENT.title,
+    title,
+    description,
+    images: [
+      {
+        url: "/images/flyer-2026.jpeg",
+        width: 1080,
+        height: 1350,
+        alt: `${EVENT.title} — ${EVENT.theme}`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/images/flyer-2026.jpeg"],
+  },
 };
 
 export const viewport: Viewport = {
