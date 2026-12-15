@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Dancing_Script, Inter, Oswald } from "next/font/google";
 import "./globals.css";
 import { EVENT } from "@/lib/constants";
+import BackgroundMusic from "@/components/BackgroundMusic";
 
 const display = Oswald({
   subsets: ["latin"],
@@ -27,7 +28,7 @@ const siteUrl =
   "https://december2026.vercel.app";
 
 const title = `${EVENT.title} | ${EVENT.church}`;
-const description = `\( {EVENT.theme} ( \){EVENT.scripture}). ${EVENT.dateDisplay}, ${EVENT.venueName}.`;
+const description = `${EVENT.theme} (${EVENT.scripture}). ${EVENT.dateDisplay}, ${EVENT.venueName}.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -73,7 +74,10 @@ export default function RootLayout({
       lang="en"
       className={`${display.variable} ${body.variable} ${script.variable}`}
     >
-      <body className="font-body antialiased">{children}</body>
+      <body className="font-body antialiased">
+        {children}
+        <BackgroundMusic />
+      </body>
     </html>
   );
 }
