@@ -69,7 +69,7 @@ export default function BackgroundMusic() {
 
     // Reshuffle when a full cycle finishes, avoiding immediate repeat of the last song
     if (nextIndex >= queueRef.current.length) {
-      let newQueue = shuffleArray(PLAYLIST);
+      const newQueue = shuffleArray(PLAYLIST);
       if (newQueue.length > 1 && lastTrack && newQueue[0].src === lastTrack.src) {
         [newQueue[0], newQueue[1]] = [newQueue[1], newQueue[0]];
       }
@@ -152,7 +152,7 @@ export default function BackgroundMusic() {
         onPause={() => setIsPlaying(false)}
       />
 
-      {/* Compact floating audio controller */}
+      {/* Compact floating audio controller matching site theme */}
       <div
         style={{
           position: "fixed",
@@ -162,14 +162,13 @@ export default function BackgroundMusic() {
           display: "flex",
           alignItems: "center",
           gap: "8px",
-          backgroundColor: "rgba(15, 23, 42, 0.85)",
-          color: "#ffffff",
+          backgroundColor: "#6B0E1B",
+          color: "#fffcf5",
           padding: "8px 12px",
           borderRadius: "9999px",
           fontSize: "12px",
-          backdropFilter: "blur(8px)",
-          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.2)",
-          border: "1px solid rgba(255, 255, 255, 0.15)",
+          boxShadow: "0 6px 16px rgba(31, 20, 23, 0.25)",
+          border: "1px solid rgba(233, 169, 18, 0.55)",
         }}
       >
         <button
@@ -177,14 +176,19 @@ export default function BackgroundMusic() {
           onClick={togglePlayPause}
           aria-label={isPlaying ? "Pause Christmas music" : "Play Christmas music"}
           style={{
-            background: "none",
+            background: "#e9a912",
+            color: "#1f1417",
             border: "none",
-            color: "inherit",
+            borderRadius: "9999px",
+            width: "22px",
+            height: "22px",
             cursor: "pointer",
-            fontWeight: 600,
+            fontWeight: 700,
+            fontSize: "10px",
             padding: 0,
             display: "flex",
             alignItems: "center",
+            justifyContent: "center",
           }}
         >
           {isPlaying ? "❚❚" : "▶"}
@@ -192,11 +196,11 @@ export default function BackgroundMusic() {
 
         <span
           style={{
-            maxWidth: "120px",
+            maxWidth: "125px",
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
-            opacity: 0.9,
+            fontWeight: 500,
           }}
           title={currentTitle}
         >
@@ -211,10 +215,10 @@ export default function BackgroundMusic() {
           style={{
             background: "none",
             border: "none",
-            color: "inherit",
+            color: "#fffcf5",
             cursor: "pointer",
             padding: "0 2px",
-            opacity: 0.85,
+            opacity: 0.9,
           }}
         >
           ⏭
@@ -228,10 +232,10 @@ export default function BackgroundMusic() {
           style={{
             background: "none",
             border: "none",
-            color: "inherit",
+            color: "#fffcf5",
             cursor: "pointer",
             padding: 0,
-            opacity: 0.85,
+            opacity: 0.9,
           }}
         >
           {isMuted ? "🔇" : "🔊"}
