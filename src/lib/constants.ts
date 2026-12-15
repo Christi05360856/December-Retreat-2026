@@ -15,6 +15,7 @@ export const ASSEMBLIES: readonly Assembly[] = [
   { name: "Isolo (Headquarters)", region: "Lagos" },
   { name: "Arobieye", region: "Lagos" },
   { name: "Ire-Akari", region: "Lagos" },
+  { name: "Ikotun", region: "Lagos" },
   { name: "Olowotedo", region: "Ogun" },
   { name: "Akera", region: "Ogun" },
   { name: "Ifo", region: "Ogun" },
