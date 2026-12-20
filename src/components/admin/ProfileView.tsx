@@ -6,6 +6,7 @@ import { EditParticipant } from "./EditParticipant";
 import { AdminCardDownload } from "./AdminCardDownload";
 import { RegistrationStatus } from "./RegistrationStatus";
 import { formatMonthDay } from "@/lib/dates";
+import { genderLabel } from "@/lib/gender";
 import { formatName, formatPhoneLocal } from "@/lib/validation";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -81,6 +82,18 @@ export function ProfileView({
             {p.phone ? formatPhoneLocal(p.phone) : "Not required for children"}
           </Row>
           <Row label="Email">{p.email ?? "Not supplied"}</Row>
+          {p.type === "adult" && (
+            <Row label="Gender">{genderLabel(p.gender)}</Row>
+          )}
+          <Row label="Hostel">
+            {p.hostel
+              ? p.type === "child"
+                ? `${p.hostel} (with guardian)`
+                : p.hostel
+              : p.type === "child"
+                ? "Follows the guardian once gender is set"
+                : "Not allocated: set gender in Edit details"}
+          </Row>
           <Row label="Member / Invitee">
             {p.attendeeType === "invitee" ? "Invitee" : "Member"}
           </Row>
