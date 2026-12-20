@@ -56,6 +56,13 @@ export const RegistrationCard = forwardRef<
             </p>
             <p className={idClass(mainId)}>{mainId}</p>
 
+            {card.hostel && (
+              <p className="rc-hostel">
+                <span className="rc-hostel-label">Hostel</span>
+                <span className="rc-hostel-name">{card.hostel}</span>
+              </p>
+            )}
+
             {isFamily && (
               <div className="rc-family">
                 <p className="rc-label rc-label--left">
