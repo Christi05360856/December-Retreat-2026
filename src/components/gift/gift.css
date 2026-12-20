@@ -801,6 +801,36 @@
   letter-spacing: 0.04em;
 }
 
+/* Hostel line: one compact row under the ID, only when a hostel is set. */
+.rc-hostel {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.rc-hostel-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7a6a6f;
+}
+
+.rc-hostel-name {
+  font-family: var(--font-display), Impact, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b0e1b;
+}
+
 .rc-family {
   margin-top: 14px;
   padding-top: 10px;
