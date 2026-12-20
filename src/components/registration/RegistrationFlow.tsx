@@ -69,6 +69,7 @@ function buildPayload(form: FormState, requestKey: string) {
       lastName: g.lastName,
       phone: g.phone,
       email: g.email,
+      gender: g.gender,
       attendeeType: g.attendeeType,
       region: isMember ? g.region : "",
       assembly: isMember ? g.assembly : "",
@@ -464,4 +465,3 @@ export function RegistrationFlow() {
     </form>
   );
       }
-         
