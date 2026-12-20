@@ -7,6 +7,11 @@ import type { FieldErrors, GuardianForm } from "./form-types";
 
 const regionOptions = REGIONS.map((r) => ({ value: r, label: r }));
 
+const genderOptions = [
+  { value: "female", label: "Female" },
+  { value: "male", label: "Male" },
+];
+
 const attendeeTypeOptions = [
   { value: "member", label: "Member" },
   { value: "invitee", label: "Invitee" },
@@ -82,6 +87,16 @@ export function DetailsStep({
         value={value.email}
         onChange={(e) => onChange({ email: e.target.value })}
         error={err("email")}
+      />
+
+      <SelectField
+        id="guardian-gender"
+        label="Gender"
+        placeholder="Select one"
+        options={genderOptions}
+        value={value.gender}
+        onChange={(e) => onChange({ gender: e.target.value })}
+        error={err("gender")}
       />
 
       <SelectField
