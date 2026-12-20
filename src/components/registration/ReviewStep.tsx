@@ -51,6 +51,10 @@ export function ReviewStep({
         <dl className="mt-2 divide-y divide-ink-500/15">
           <Row label="Name" value={formatName(`${g.firstName.trim()} ${g.lastName.trim()}`)} />
           <Row label="Phone" value={phoneDisplay} />
+          <Row
+            label="Gender"
+            value={g.gender === "male" ? "Male" : g.gender === "female" ? "Female" : ""}
+          />
           <Row label="Email" value={g.email.trim() || "Not provided"} />
           <Row
             label="Registering as"
