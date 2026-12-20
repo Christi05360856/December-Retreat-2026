@@ -2,6 +2,8 @@ import { FieldValue } from "firebase-admin/firestore";
 import { toIso } from "@/lib/admin-format";
 import { writeAuditInTx } from "@/lib/audit";
 import { getDb } from "@/lib/firebase-admin";
+import { isGender } from "@/lib/gender";
+import { cleanHostel, pickHostel } from "@/lib/hostels";
 import { normalizeNameKey } from "@/lib/ids";
 import { buildSearchTokens } from "@/lib/record-keys";
 import { lockId } from "@/lib/registration";
@@ -32,6 +34,7 @@ const LABELS: Record<string, string> = {
   lastName: "last name",
   phone: "phone",
   email: "email",
+  gender: "gender",
   assembly: "assembly",
   region: "region",
   attendeeType: "member / invitee",
@@ -113,6 +116,7 @@ export async function editParticipant(input: {
             "lastName",
             "phone",
             "email",
+            "gender",
             "attendeeType",
             "assembly",
             "region",
@@ -133,6 +137,8 @@ export async function editParticipant(input: {
       if (key === "attendeeType") {
         newValue = newValue === "invitee" ? "invitee" : "member";
       }
+      /* Gender can be set or corrected here, but never cleared. */
+      if (key === "gender" && newValue === null) newValue = oldValue;
       if (!sameValue(oldValue, newValue)) {
         before[key] = oldValue;
         after[key] = newValue;
@@ -154,6 +160,18 @@ export async function editParticipant(input: {
           after.assembly = "";
         }
       }
+    }
+
+    /*
+      Gender decides the family's hostel. A new or changed gender (re)allocates:
+      an existing hostel that still fits the gender is kept, otherwise one is
+      picked at random. This runs in the same transaction as the edit.
+    */
+    let hostelChange: { before: string | null; after: string } | null = null;
+    if (type === "adult" && isGender(after.gender)) {
+      const current = cleanHostel(groupSnap.data()?.hostel);
+      const picked = pickHostel(after.gender, current);
+      if (picked !== current) hostelChange = { before: current, after: picked };
     }
 
     const changed = Object.keys(after);
@@ -223,6 +241,10 @@ export async function editParticipant(input: {
       });
     }
 
+    if (hostelChange) {
+      tx.update(groupRef, { hostel: hostelChange.after });
+    }
+
     /* Children inherit guardian's attendee type, assembly and region. */
     if (familyMoves) {
       const place = {
@@ -248,8 +270,12 @@ export async function editParticipant(input: {
       targetId: String(p.participantId),
       summary: `Edited ${changed.map((k) => LABELS[k] ?? k).join(", ")}`,
       reason: input.reason ?? null,
-      before,
-      after: familyMoves ? { ...after, childrenUpdated: kids.length } : after,
+      before: hostelChange ? { ...before, hostel: hostelChange.before } : before,
+      after: {
+        ...after,
+        ...(hostelChange ? { hostel: hostelChange.after } : {}),
+        ...(familyMoves ? { childrenUpdated: kids.length } : {}),
+      },
     });
 
     return { changed };
