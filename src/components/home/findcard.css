@@ -1,0 +1,101 @@
+.fc-box {
+  box-sizing: border-box;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  border: 1px solid var(--hm-ivory-200);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(74, 10, 18, 0.08);
+}
+
+.fc-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--hm-ivory-100);
+}
+
+.fc-tab {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hm-ink-700);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fc-tab[aria-selected="true"] {
+  background: var(--hm-burg-800);
+  color: var(--hm-ivory-50);
+}
+
+.fc-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.fc-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--hm-burg-900);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.fc-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 2px solid var(--hm-ivory-200);
+  border-radius: 12px;
+  background: var(--hm-ivory-50);
+  color: var(--hm-ink-900);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 16px; /* 16px stops iOS zooming on focus */
+}
+
+.fc-input:focus {
+  outline: none;
+  border-color: var(--hm-burg-700);
+}
+
+.fc-hint {
+  margin: 6px 0 0;
+  color: var(--hm-ink-700);
+  font-size: 13px;
+}
+
+.fc-error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fde8ea;
+  color: #8c1224;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fc-submit {
+  width: 100%;
+}
+
+.fc-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.fc-note {
+  max-width: 520px;
+  margin: 16px auto 0;
+  color: var(--hm-ink-700);
+  font-size: 14px;
+  text-align: center;
+}
