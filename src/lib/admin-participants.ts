@@ -1,6 +1,7 @@
 import { FieldPath } from "firebase-admin/firestore";
 import { getDb } from "@/lib/firebase-admin";
 import { toIso } from "@/lib/admin-format";
+import { cleanHostel } from "@/lib/hostels";
 import { formatName } from "@/lib/validation";
 
 export const PAGE_SIZE = 25;
@@ -186,6 +187,8 @@ export interface Profile {
   lastName: string;
   phone: string | null;
   email: string | null;
+  gender: string | null;
+  hostel: string | null;
   assembly: string;
   region: string;
   attendeeType: string;
@@ -245,6 +248,8 @@ export async function loadProfile(id: string): Promise<Profile | null> {
     lastName: String(p.lastName ?? ""),
     phone: p.phone ? String(p.phone) : null,
     email: p.email ? String(p.email) : null,
+    gender: p.gender === "male" || p.gender === "female" ? p.gender : null,
+    hostel: cleanHostel(groupSnap.data()?.hostel),
     assembly: String(p.assembly ?? ""),
     region: String(p.region ?? ""),
     attendeeType: resolveAttendeeType(p),
