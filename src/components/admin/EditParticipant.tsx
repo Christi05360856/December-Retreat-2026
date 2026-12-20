@@ -14,6 +14,7 @@ type Form = {
   lastName: string;
   phone: string;
   email: string;
+  gender: string;
   attendeeType: string;
   region: string;
   assembly: string;
@@ -26,6 +27,7 @@ const LABEL: Record<keyof Form, string> = {
   lastName: "Last name",
   phone: "Phone",
   email: "Email",
+  gender: "Gender",
   attendeeType: "Member / Invitee",
   region: "Region",
   assembly: "Assembly",
@@ -39,6 +41,7 @@ function initial(p: Profile): Form {
     lastName: formatName(p.lastName),
     phone: p.phone ? formatPhoneLocal(p.phone) : "",
     email: p.email ?? "",
+    gender: p.gender ?? "",
     attendeeType: p.attendeeType === "invitee" ? "invitee" : "member",
     region: p.region,
     assembly: p.assembly,
@@ -67,6 +70,7 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
         "lastName",
         "phone",
         "email",
+        "gender",
         "attendeeType",
         "region",
         "assembly",
@@ -134,6 +138,7 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
       Object.assign(body, {
         phone: form.phone,
         email: form.email,
+        gender: form.gender,
         attendeeType: form.attendeeType,
         region: form.attendeeType === "member" ? form.region : "",
         assembly: form.attendeeType === "member" ? form.assembly : "",
@@ -245,6 +250,20 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
               <Err k="email" />
             </div>
             <div className="ad-field">
+              <label htmlFor="e-gender">Gender (decides the hostel)</label>
+              <select
+                id="e-gender"
+                className="ad-input"
+                value={form.gender}
+                onChange={(e) => set("gender", e.target.value)}
+              >
+                {!p.gender && <option value="">Not set</option>}
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+              <Err k="gender" />
+            </div>
+            <div className="ad-field">
               <label htmlFor="e-attendee">Member / Invitee</label>
               <select
                 id="e-attendee"
@@ -322,6 +341,10 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
         busy={busy}
         title="Save these changes?"
         message={`${summary}.${
+          changes.includes("gender")
+            ? " The family's hostel is set from the gender (an existing hostel that still fits is kept)."
+            : ""
+        }${
           movesFamily && kidCount > 0
             ? ` This also updates ${kidCount} ${kidCount === 1 ? "child" : "children"} (member/invitee, assembly and region follow the guardian).`
             : ""
@@ -333,4 +356,3 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
     </section>
   );
                                          }
-      
