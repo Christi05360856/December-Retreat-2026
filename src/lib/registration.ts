@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { getDb } from "@/lib/firebase-admin";
+import { cleanHostel, pickHostel } from "@/lib/hostels";
 import {
   formatFamilyId,
   formatParticipantId,
@@ -65,6 +66,7 @@ export async function loadFamilyCard(
       group.status === "revoked" || guardian.status === "revoked"
         ? "revoked"
         : "active",
+    hostel: cleanHostel(group.hostel),
     guardian: toPerson(guardian),
     children: people.filter((p) => p.type === "child").map(toPerson),
   };
@@ -152,6 +154,8 @@ export async function createRegistration(
       const guardianParticipantId = formatParticipantId(prefix, firstSequence);
 
       const attendeeType = guardian.attendeeType;
+      /* Whole family shares one hostel, chosen by the guardian's gender. */
+      const hostel = pickHostel(guardian.gender, null);
       const region = attendeeType === "member" ? guardian.region : "";
       const assembly = attendeeType === "member" ? guardian.assembly : "";
 
@@ -174,6 +178,7 @@ export async function createRegistration(
         attendeeType,
         assembly,
         region,
+        hostel,
         status: "active",
         createdAt,
       });
@@ -187,6 +192,7 @@ export async function createRegistration(
         lastName: guardian.lastName,
         phone: guardian.phone,
         email: guardian.email ?? null,
+        gender: guardian.gender,
         dobMonth: guardian.dobMonth,
         dobDay: guardian.dobDay,
         guardianRef: null,
@@ -248,6 +254,7 @@ export async function createRegistration(
           groupId: groupRef.id,
           familyId,
           status: "active",
+          hostel,
           guardian: {
             participantId: guardianParticipantId,
             firstName: guardian.firstName,
@@ -266,4 +273,3 @@ export async function createRegistration(
   if (!card) throw new Error("Registration saved but could not be loaded");
   return card;
     }
-    
