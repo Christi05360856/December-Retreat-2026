@@ -5,6 +5,7 @@ import {
   REGIONS,
   isAssemblyInRegion,
 } from "@/lib/constants";
+import { GENDERS } from "@/lib/gender";
 import { normalizeNameKey } from "@/lib/ids";
 import { formatName } from "@/lib/names";
 
@@ -85,21 +86,46 @@ function monthDayIsValid(month: number, day: number): boolean {
   return day <= DAYS_IN_MONTH[month - 1];
 }
 
-const guardianSchema = z
-  .object({
-    firstName: nameSchema,
-    lastName: nameSchema,
-    phone: phoneSchema,
-    email: emailSchema,
-    attendeeType: z.enum(ATTENDEE_TYPES, {
-      errorMap: () => ({ message: "Select whether you are a member or an invitee" }),
-    }),
-    region: z.string().optional().default(""),
-    assembly: z.string().optional().default(""),
-    dobMonth: monthSchema,
-    dobDay: daySchema,
-  })
-  .superRefine((data, ctx) => {
+/* Required when registering. */
+const genderRequiredSchema = z.enum(GENDERS, {
+  errorMap: () => ({ message: "Select your gender" }),
+});
+
+/*
+  Optional when an administrator edits an older record that was registered
+  before gender was collected, so unrelated corrections are never blocked.
+  An empty value means "leave as it is".
+*/
+const genderOptionalSchema = z.preprocess(
+  (v) => (v === "" || v === null ? undefined : v),
+  z
+    .enum(GENDERS, { errorMap: () => ({ message: "Select male or female" }) })
+    .optional()
+);
+
+const guardianShape = {
+  firstName: nameSchema,
+  lastName: nameSchema,
+  phone: phoneSchema,
+  email: emailSchema,
+  attendeeType: z.enum(ATTENDEE_TYPES, {
+    errorMap: () => ({ message: "Select whether you are a member or an invitee" }),
+  }),
+  region: z.string().optional().default(""),
+  assembly: z.string().optional().default(""),
+  dobMonth: monthSchema,
+  dobDay: daySchema,
+};
+
+type GuardianRuleInput = {
+  attendeeType: string;
+  region?: string;
+  assembly?: string;
+  dobMonth: number;
+  dobDay: number;
+};
+
+function guardianRules(data: GuardianRuleInput, ctx: z.RefinementCtx) {
     if (!monthDayIsValid(data.dobMonth, data.dobDay)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -133,7 +159,15 @@ const guardianSchema = z
         });
       }
     }
-  });
+}
+
+const guardianSchema = z
+  .object({ ...guardianShape, gender: genderRequiredSchema })
+  .superRefine(guardianRules);
+
+const guardianEditSchema = z
+  .object({ ...guardianShape, gender: genderOptionalSchema })
+  .superRefine(guardianRules);
 
 const childSchema = z
   .object({
@@ -188,7 +222,7 @@ export const registrationSchema = z
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 
 /* The same rules are used when an administrator edits a record. */
-export const adultFieldsSchema = guardianSchema;
+export const adultFieldsSchema = guardianEditSchema;
 export const childFieldsSchema = childSchema;
 
 export const editRequestSchema = z.object({
@@ -200,4 +234,3 @@ export const editRequestSchema = z.object({
     .max(200, "Please keep the reason under 200 characters")
     .optional(),
 });
-            
