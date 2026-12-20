@@ -8,6 +8,7 @@ import {
   type RawParticipant,
 } from "@/lib/admin-export-data";
 import { getDb } from "@/lib/firebase-admin";
+import { cleanHostel } from "@/lib/hostels";
 
 const HEAD_FILL: ExcelJS.Fill = {
   type: "pattern",
@@ -37,6 +38,7 @@ async function loadRaw(): Promise<{
       lastName: String(p.lastName ?? ""),
       phone: p.phone ? String(p.phone) : null,
       email: p.email ? String(p.email) : null,
+      gender: p.gender === "male" || p.gender === "female" ? p.gender : null,
       assembly: String(p.assembly ?? ""),
       region: String(p.region ?? ""),
       attendeeType: p.attendeeType === "invitee" ? "invitee" : "member",
@@ -57,6 +59,7 @@ async function loadRaw(): Promise<{
       familyId: g.familyId ? String(g.familyId) : null,
       kind: String(g.kind ?? "individual"),
       guardianRef: g.guardianRef ? String(g.guardianRef) : null,
+      hostel: cleanHostel(g.hostel),
       assembly: String(g.assembly ?? ""),
       region: String(g.region ?? ""),
       attendeeType: g.attendeeType === "invitee" ? "invitee" : "member",
@@ -183,6 +186,8 @@ export async function buildRegistrationWorkbook(): Promise<{
       { header: "Guardian name", width: 26 },
       { header: "Registration date", width: 16 },
       { header: "Registration status", width: 18 },
+      { header: "Gender", width: 10 },
+      { header: "Hostel", width: 10 },
     ],
     data.participants
   );
@@ -200,6 +205,8 @@ export async function buildRegistrationWorkbook(): Promise<{
       { header: "Region", width: 12 },
       { header: "Registration date", width: 16 },
       { header: "Status", width: 12 },
+      { header: "Guardian gender", width: 14 },
+      { header: "Hostel", width: 10 },
     ],
     data.families
   );
@@ -218,6 +225,7 @@ export async function buildRegistrationWorkbook(): Promise<{
       { header: "Member / Invitee", width: 14 },
       { header: "Assembly", width: 22 },
       { header: "Region", width: 12 },
+      { header: "Hostel", width: 10 },
     ],
     data.children
   );
@@ -225,4 +233,3 @@ export async function buildRegistrationWorkbook(): Promise<{
   const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
   return { buffer, summary: data.summary, rowCount: data.participants.length };
     }
-  
