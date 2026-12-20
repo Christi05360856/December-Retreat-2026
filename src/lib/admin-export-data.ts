@@ -1,5 +1,6 @@
 import { ASSEMBLIES, REGIONS } from "@/lib/constants";
 import { MONTHS } from "@/lib/dates";
+import { genderLabel } from "@/lib/gender";
 import { formatName } from "@/lib/names";
 import { formatPhoneLocal } from "@/lib/validation";
 
@@ -13,6 +14,7 @@ export interface RawParticipant {
   lastName: string;
   phone: string | null;
   email: string | null;
+  gender: string | null;
   assembly: string;
   region: string;
   attendeeType: string;
@@ -30,6 +32,7 @@ export interface RawGroup {
   familyId: string | null;
   kind: string;
   guardianRef: string | null;
+  hostel: string | null;
   assembly: string;
   region: string;
   attendeeType: string;
@@ -92,6 +95,7 @@ export function shapeExport(
 ): ExportData {
   const sorted = [...participants].sort((a, b) => a.sequence - b.sequence);
   const byId = new Map(sorted.map((p) => [p.id, p]));
+  const hostelOf = new Map(groups.map((g) => [g.id, g.hostel ?? ""]));
   const active = sorted.filter((p) => p.status !== "revoked");
 
   const invitees = active.filter((p) => p.attendeeType === "invitee").length;
@@ -138,6 +142,8 @@ export function shapeExport(
     p.type === "child" && p.guardianRef ? fullName(byId.get(p.guardianRef)) : "",
     formatLagosDate(p.createdAt),
     statusLabel(p.status),
+    p.type === "adult" ? genderLabel(p.gender) : "",
+    hostelOf.get(p.groupId) ?? "",
   ]);
 
   /* Sheet 3: family groups. "Children" counts active children only. */
@@ -163,6 +169,8 @@ export function shapeExport(
         g.region,
         formatLagosDate(g.createdAt),
         statusLabel(g.status),
+        genderLabel(guardian?.gender),
+        g.hostel ?? "",
       ];
     });
 
@@ -180,6 +188,7 @@ export function shapeExport(
       p.attendeeType === "invitee" ? "Invitee" : "Member",
       p.assembly,
       p.region,
+      hostelOf.get(p.groupId) ?? "",
     ]);
 
   return {
