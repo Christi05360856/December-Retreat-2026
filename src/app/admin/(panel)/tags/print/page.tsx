@@ -12,7 +12,7 @@ const PRINT_CSS = `
 @page { size: A4 portrait; margin: 0; }
 @media print {
   html, body { background: #fff !important; }
-  .ad-topbar, .wt-bar, .wt-pagelabel { display: none !important; }
+  .ad-topbar, .ad-crumb, .ad-h1, .wt-bar, .wt-pagelabel { display: none !important; }
   .ad-main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
   .wt-pages { display: block !important; overflow: visible !important; padding: 0 !important; }
   .wt-pages .wt-sheet { box-shadow: none !important; }
