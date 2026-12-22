@@ -17,10 +17,20 @@ export interface TagFace {
 
 function nameSize(name: string): number {
   const n = name.length;
-  if (n <= 16) return 12;
-  if (n <= 20) return 10;
-  if (n <= 25) return 8.5;
-  return 7;
+  if (n <= 18) return 10;
+  if (n <= 23) return 8.5;
+  if (n <= 28) return 7.5;
+  return 6.5;
+}
+
+/* The department is the big banner, so it shrinks as the word gets longer. */
+function deptSize(dept: string): number {
+  const n = dept.length;
+  if (n <= 8) return 27;
+  if (n <= 11) return 22;
+  if (n <= 15) return 17;
+  if (n <= 20) return 13;
+  return 10.5;
 }
 
 export function TagFront({ tag }: { tag: TagFace }) {
@@ -58,7 +68,9 @@ export function TagFront({ tag }: { tag: TagFace }) {
         </div>
       </div>
 
-      <div className="wt-band">Workforce</div>
+      <div className="wt-band">
+        <span style={{ fontSize: deptSize(tag.dept) }}>{tag.dept}</span>
+      </div>
 
       <div className="wt-lines">
         <div className="wt-line wt-line--name">
@@ -74,10 +86,6 @@ export function TagFront({ tag }: { tag: TagFace }) {
         <div className="wt-line">
           <span className="wt-label">Post</span>
           <span className="wt-value">{tag.post}</span>
-        </div>
-        <div className="wt-line">
-          <span className="wt-label">No.</span>
-          <span className="wt-value">{tag.tagNo}</span>
         </div>
       </div>
 
