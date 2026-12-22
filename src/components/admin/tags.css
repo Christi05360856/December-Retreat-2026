@@ -110,40 +110,48 @@
 }
 .wt-band {
   flex: none;
-  height: 20px;
+  height: 46px;
   margin-top: 6px;
+  padding: 0 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--wt-gold);
   color: var(--wt-burgundy);
   font-family: var(--font-display), Impact, sans-serif;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.34em;
-  padding-left: 0.34em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-align: center;
   text-transform: uppercase;
+}
+.wt-band span {
+  display: block;
+  max-width: 100%;
+  padding-left: 0.1em;
+  white-space: nowrap;
+  overflow: hidden;
 }
 .wt-lines {
   flex: none;
-  padding: 8px 14px 0;
+  padding: 7px 14px 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 .wt-line {
-  height: 15px;
+  height: 13px;
   display: flex;
   align-items: flex-end;
   gap: 6px;
 }
 .wt-line--name {
-  height: 20px;
+  height: 17px;
 }
 .wt-label {
   width: 28px;
   flex: none;
-  font-size: 6.5px;
+  font-size: 6px;
   line-height: 1;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -165,14 +173,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 8.5px;
+  font-size: 7.5px;
 }
 .wt-value--name {
   font-family: var(--font-display), Impact, sans-serif;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: 10px;
 }
 .wt-foot {
   flex: none;
