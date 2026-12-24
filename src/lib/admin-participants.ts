@@ -176,15 +176,8 @@ export interface PersonLink {
   participantId: string;
   name: string;
   status: string;
-  groupStatus: string;
-  checkedIn: boolean;
-  checkedInAt: string | null;
-  checkedInBy: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
-  guardian: PersonLink | null;
-  children: PersonLink[];
 }
+
 
 export interface Profile {
   id: string;
@@ -205,6 +198,9 @@ export interface Profile {
   type: "adult" | "child";
   status: string;
   groupStatus: string;
+  checkedIn: boolean;
+  checkedInAt: string | null;
+  checkedInBy: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   guardian: PersonLink | null;
