@@ -66,6 +66,17 @@ export function ProfileView({
           <Row label="Registration status">
             <StatusBadge status={p.status} />
           </Row>
+          <Row label="On-site check-in">
+            {p.checkedIn ? (
+              <>
+                Checked in
+                {p.checkedInAt ? ` · ${formatDateTime(p.checkedInAt)}` : ""}
+                {p.checkedInBy ? ` · ${p.checkedInBy}` : ""}
+              </>
+            ) : (
+              "Not checked in"
+            )}
+          </Row>
           <Row label="Registered on">{formatDateTime(p.createdAt)}</Row>
           {p.updatedAt && (
             <Row label="Last edited">{formatDateTime(p.updatedAt)}</Row>
