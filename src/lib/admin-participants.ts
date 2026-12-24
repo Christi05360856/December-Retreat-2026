@@ -176,6 +176,14 @@ export interface PersonLink {
   participantId: string;
   name: string;
   status: string;
+  groupStatus: string;
+  checkedIn: boolean;
+  checkedInAt: string | null;
+  checkedInBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  guardian: PersonLink | null;
+  children: PersonLink[];
 }
 
 export interface Profile {
@@ -258,6 +266,9 @@ export async function loadProfile(id: string): Promise<Profile | null> {
     type,
     status: String(p.status ?? "active"),
     groupStatus: String(groupSnap.data()?.status ?? "active"),
+    checkedIn: Boolean(p.checkedIn),
+    checkedInAt: toIso(p.checkedInAt),
+    checkedInBy: p.checkedInBy ? String(p.checkedInBy) : null,
     createdAt: toIso(p.createdAt),
     updatedAt: toIso(p.updatedAt),
     guardian: guardianData && guardianSnap ? toLink(guardianSnap.id, guardianData) : null,
