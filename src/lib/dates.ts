@@ -19,6 +19,10 @@ export function daysInMonth(month: number): number {
   return DAYS_IN_MONTH[month - 1] ?? 31;
 }
 
-export function formatMonthDay(month: number, day: number): string {
+export function formatMonthDay(
+  month: number | null | undefined,
+  day: number | null | undefined
+): string {
+  if (!month || !day) return "Not provided";
   return `${day} ${MONTHS[month - 1] ?? ""}`.trim();
 }
