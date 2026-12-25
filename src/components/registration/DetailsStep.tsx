@@ -68,6 +68,7 @@ export function DetailsStep({
       <TextField
         id="guardian-phone"
         label="Phone number"
+        optional
         type="tel"
         inputMode="tel"
         autoComplete="tel"
