@@ -183,20 +183,39 @@ export async function editParticipant(input: {
       merged.region = "";
       merged.assembly = "";
     }
+    const hasBirthday = merged.dobMonth != null && merged.dobDay != null;
+    /* A child with no birthday is told apart by their parent's own lock. */
+    let guardianLock = "";
+    if (type === "child" && !hasBirthday) {
+      const guardianSnap = await tx.get(
+        db.collection("participants").doc(String(p.guardianRef))
+      );
+      guardianLock = String(guardianSnap.data()?.lockId ?? "");
+    }
     const newLockId =
       type === "child"
-        ? lockId([
-            "child",
-            normalizeNameKey(String(merged.firstName)),
-            normalizeNameKey(String(merged.lastName)),
-            Number(merged.dobMonth),
-            Number(merged.dobDay),
-          ])
+        ? lockId(
+            hasBirthday
+              ? [
+                  "child",
+                  normalizeNameKey(String(merged.firstName)),
+                  normalizeNameKey(String(merged.lastName)),
+                  Number(merged.dobMonth),
+                  Number(merged.dobDay),
+                ]
+              : [
+                  "child",
+                  normalizeNameKey(String(merged.firstName)),
+                  normalizeNameKey(String(merged.lastName)),
+                  "nodob",
+                  guardianLock,
+                ]
+          )
         : lockId([
             "adult",
             normalizeNameKey(String(merged.firstName)),
             normalizeNameKey(String(merged.lastName)),
-            String(merged.phone),
+            merged.phone ? String(merged.phone) : "",
           ]);
     const lockChanged = newLockId !== p.lockId;
     const newLockRef = db.collection("uniques").doc(newLockId);
@@ -205,8 +224,8 @@ export async function editParticipant(input: {
       throw new EditError(
         409,
         type === "child"
-          ? "A child with this name and birthday is already registered."
-          : "Another adult is already registered with this name and phone number."
+          ? "A child with this name (and birthday) is already registered."
+          : "Another adult is already registered with this name and phone number (or with no phone number)."
       );
     }
 
@@ -226,7 +245,7 @@ export async function editParticipant(input: {
         firstName: String(merged.firstName),
         lastName: String(merged.lastName),
         participantId: String(p.participantId),
-        phone: type === "adult" ? String(merged.phone) : null,
+        phone: type === "adult" && merged.phone ? String(merged.phone) : null,
       }),
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: input.actor.email,
