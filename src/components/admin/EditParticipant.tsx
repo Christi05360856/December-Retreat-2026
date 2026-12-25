@@ -45,8 +45,8 @@ function initial(p: Profile): Form {
     attendeeType: p.attendeeType === "invitee" ? "invitee" : "member",
     region: p.region,
     assembly: p.assembly,
-    dobMonth: String(p.dobMonth),
-    dobDay: String(p.dobDay),
+    dobMonth: p.dobMonth ? String(p.dobMonth) : "",
+    dobDay: p.dobDay ? String(p.dobDay) : "",
   };
 }
 
@@ -103,11 +103,13 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
     setError(null);
     setFieldErrors({});
     const missing: Record<string, string> = {};
-    for (const k of ["firstName", "lastName", "dobMonth", "dobDay"] as const) {
+    for (const k of ["firstName", "lastName"] as const) {
       if (!form[k].trim()) missing[k] = "Required";
     }
+    /* Phone and birthday are optional, but a birthday needs both parts. */
+    if (form.dobMonth && !form.dobDay) missing.dobDay = "Select the day, or clear the month";
+    if (form.dobDay && !form.dobMonth) missing.dobMonth = "Select the month, or clear the day";
     if (!isChild) {
-      if (!form.phone.trim()) missing.phone = "Required";
       if (!form.attendeeType) missing.attendeeType = "Required";
       if (form.attendeeType === "member") {
         if (!form.region) missing.region = "Required";
@@ -240,7 +242,7 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
         {!isChild && (
           <>
             <div className="ad-field">
-              <label htmlFor="e-phone">Phone</label>
+              <label htmlFor="e-phone">Phone (optional)</label>
               <input id="e-phone" type="tel" inputMode="tel" className="ad-input" value={form.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="off" />
               <Err k="phone" />
             </div>
@@ -299,14 +301,15 @@ export function EditParticipant({ profile: p }: { profile: Profile }) {
           </>
         )}
         <div className="ad-field">
-          <label htmlFor="e-month">Birth month</label>
+          <label htmlFor="e-month">Birth month (optional)</label>
           <select id="e-month" className="ad-input" value={form.dobMonth} onChange={(e) => set("dobMonth", e.target.value)}>
+            <option value="">Month</option>
             {months.map((m) => (<option key={m.value} value={m.value}>{m.label}</option>))}
           </select>
           <Err k="dobMonth" />
         </div>
         <div className="ad-field">
-          <label htmlFor="e-day">Birth day</label>
+          <label htmlFor="e-day">Birth day (optional)</label>
           <select id="e-day" className="ad-input" value={form.dobDay} onChange={(e) => set("dobDay", e.target.value)}>
             <option value="">Day</option>
             {days.map((d) => (<option key={d} value={d}>{d}</option>))}
