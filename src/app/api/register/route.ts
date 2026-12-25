@@ -47,7 +47,7 @@ export async function POST(request: Request) {
           {
             ok: false,
             code: error.code,
-            error: `You are already registered with this name and phone number. To get your registration card or to correct your details, please contact the retreat administrator on ${adminPhone}.`,
+            error: `You are already registered with this name${parsed.data.guardian.phone ? " and phone number" : ""}. To get your registration card or to correct your details, please contact the retreat administrator on ${adminPhone}.`,
           },
           { status: 409 }
         );
