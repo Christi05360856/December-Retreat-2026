@@ -18,8 +18,8 @@ export interface RawParticipant {
   assembly: string;
   region: string;
   attendeeType: string;
-  dobMonth: number;
-  dobDay: number;
+  dobMonth: number | null;
+  dobDay: number | null;
   type: "adult" | "child";
   status: string;
   guardianRef: string | null;
@@ -59,8 +59,8 @@ export interface ExportData {
   children: (string | number)[][];
 }
 
-function monthName(month: number): string {
-  return MONTHS[month - 1] ?? "";
+function monthName(month: number | null): string {
+  return month ? (MONTHS[month - 1] ?? "") : "";
 }
 
 function fullName(p: { firstName: string; lastName: string } | undefined): string {
@@ -137,7 +137,7 @@ export function shapeExport(
     p.assembly,
     p.region,
     monthName(p.dobMonth),
-    p.dobDay,
+    p.dobDay ?? "",
     p.type === "child" ? "Child" : "Adult / guardian",
     p.type === "child" && p.guardianRef ? fullName(byId.get(p.guardianRef)) : "",
     formatLagosDate(p.createdAt),
@@ -183,7 +183,7 @@ export function shapeExport(
       formatName(p.firstName),
       formatName(p.lastName),
       monthName(p.dobMonth),
-      p.dobDay,
+      p.dobDay ?? "",
       p.guardianRef ? fullName(byId.get(p.guardianRef)) : "",
       p.attendeeType === "invitee" ? "Invitee" : "Member",
       p.assembly,
