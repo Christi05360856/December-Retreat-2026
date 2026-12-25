@@ -33,7 +33,9 @@ export function DobFields({
     <fieldset className="min-w-0">
       <legend className="mb-1.5 text-sm font-semibold text-ink-900">
         Date of birth{" "}
-        <span className="font-normal text-ink-500">(month and day only)</span>
+        <span className="font-normal text-ink-500">
+          (optional, month and day only)
+        </span>
       </legend>
       <div className="grid grid-cols-2 gap-3">
         <SelectField
