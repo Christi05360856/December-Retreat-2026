@@ -178,7 +178,6 @@ export interface PersonLink {
   status: string;
 }
 
-
 export interface Profile {
   id: string;
   participantId: string;
@@ -193,14 +192,11 @@ export interface Profile {
   assembly: string;
   region: string;
   attendeeType: string;
-  dobMonth: number;
-  dobDay: number;
+  dobMonth: number | null;
+  dobDay: number | null;
   type: "adult" | "child";
   status: string;
   groupStatus: string;
-  checkedIn: boolean;
-  checkedInAt: string | null;
-  checkedInBy: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   guardian: PersonLink | null;
@@ -257,14 +253,11 @@ export async function loadProfile(id: string): Promise<Profile | null> {
     assembly: String(p.assembly ?? ""),
     region: String(p.region ?? ""),
     attendeeType: resolveAttendeeType(p),
-    dobMonth: Number(p.dobMonth),
-    dobDay: Number(p.dobDay),
+    dobMonth: p.dobMonth ? Number(p.dobMonth) : null,
+    dobDay: p.dobDay ? Number(p.dobDay) : null,
     type,
     status: String(p.status ?? "active"),
     groupStatus: String(groupSnap.data()?.status ?? "active"),
-    checkedIn: Boolean(p.checkedIn),
-    checkedInAt: toIso(p.checkedInAt),
-    checkedInBy: p.checkedInBy ? String(p.checkedInBy) : null,
     createdAt: toIso(p.createdAt),
     updatedAt: toIso(p.updatedAt),
     guardian: guardianData && guardianSnap ? toLink(guardianSnap.id, guardianData) : null,
