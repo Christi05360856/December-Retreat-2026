@@ -31,7 +31,11 @@ export function ReviewStep({
 }) {
   const g = form.guardian;
   const normalized = normalizePhone(g.phone);
-  const phoneDisplay = normalized ? formatPhoneLocal(normalized) : g.phone;
+  const phoneDisplay = g.phone.trim()
+    ? normalized
+      ? formatPhoneLocal(normalized)
+      : g.phone
+    : "Not provided";
   const kids = form.choice === "yes" ? form.kids : [];
 
   return (
@@ -68,7 +72,10 @@ export function ReviewStep({
           )}
           <Row
             label="Date of birth"
-            value={formatMonthDay(Number(g.dobMonth), Number(g.dobDay))}
+            value={formatMonthDay(
+              g.dobMonth ? Number(g.dobMonth) : null,
+              g.dobDay ? Number(g.dobDay) : null
+            )}
           />
         </dl>
       </section>
@@ -90,7 +97,10 @@ export function ReviewStep({
                 </p>
                 <p className="text-sm text-ink-700">
                   Date of birth:{" "}
-                  {formatMonthDay(Number(kid.dobMonth), Number(kid.dobDay))}
+                  {formatMonthDay(
+                    kid.dobMonth ? Number(kid.dobMonth) : null,
+                    kid.dobDay ? Number(kid.dobDay) : null
+                  )}
                 </p>
               </li>
             ))}
