@@ -43,21 +43,25 @@ const nameSchema = z
       )
   );
 
-const phoneSchema = z
-  .string({ required_error: "Phone number is required" })
-  .transform((v) => v.trim())
-  .pipe(z.string().min(1, "Phone number is required"))
-  .transform((v, ctx) => {
-    const normalized = normalizePhone(v);
-    if (!normalized) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Enter a valid phone number, e.g. 08012345678 or +2348012345678",
-      });
-      return z.NEVER;
-    }
-    return normalized;
-  });
+/* Optional: left empty it is stored as nothing (null). */
+const phoneSchema = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? null : v ?? null),
+  z
+    .string()
+    .nullable()
+    .transform((v, ctx) => {
+      if (v === null) return null;
+      const normalized = normalizePhone(v);
+      if (!normalized) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Enter a valid phone number, e.g. 08012345678 or +2348012345678",
+        });
+        return z.NEVER;
+      }
+      return normalized;
+    })
+);
 
 const emailSchema = z.preprocess(
   (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
@@ -70,20 +74,60 @@ const emailSchema = z.preprocess(
     .optional()
 );
 
-const monthSchema = z.coerce
-  .number({ invalid_type_error: "Select a month" })
-  .int("Select a month")
-  .min(1, "Select a month")
-  .max(12, "Select a month");
+/* Birthday is optional: an empty month or day is stored as null. */
+const emptyToNull = (v: unknown) =>
+  v === "" || v === undefined || v === null ? null : v;
 
-const daySchema = z.coerce
-  .number({ invalid_type_error: "Select a day" })
-  .int("Select a day")
-  .min(1, "Select a day")
-  .max(31, "Select a day");
+const monthSchema = z.preprocess(
+  emptyToNull,
+  z.coerce
+    .number({ invalid_type_error: "Select a month" })
+    .int("Select a month")
+    .min(1, "Select a month")
+    .max(12, "Select a month")
+    .nullable()
+);
+
+const daySchema = z.preprocess(
+  emptyToNull,
+  z.coerce
+    .number({ invalid_type_error: "Select a day" })
+    .int("Select a day")
+    .min(1, "Select a day")
+    .max(31, "Select a day")
+    .nullable()
+);
 
 function monthDayIsValid(month: number, day: number): boolean {
   return day <= DAYS_IN_MONTH[month - 1];
+}
+
+/* Both or neither; when both are given the date must exist. */
+function checkBirthday(
+  month: number | null,
+  day: number | null,
+  ctx: z.RefinementCtx
+) {
+  if (month === null && day === null) return;
+  if (month === null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["dobMonth"],
+      message: "Select the month, or leave both empty",
+    });
+  } else if (day === null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["dobDay"],
+      message: "Select the day, or leave both empty",
+    });
+  } else if (!monthDayIsValid(month, day)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["dobDay"],
+      message: "This day does not exist in the selected month",
+    });
+  }
 }
 
 /* Required when registering. */
@@ -121,18 +165,12 @@ type GuardianRuleInput = {
   attendeeType: string;
   region?: string;
   assembly?: string;
-  dobMonth: number;
-  dobDay: number;
+  dobMonth: number | null;
+  dobDay: number | null;
 };
 
 function guardianRules(data: GuardianRuleInput, ctx: z.RefinementCtx) {
-    if (!monthDayIsValid(data.dobMonth, data.dobDay)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["dobDay"],
-        message: "This day does not exist in the selected month",
-      });
-    }
+    checkBirthday(data.dobMonth, data.dobDay, ctx);
 
     if (data.attendeeType === "member") {
       if (!(REGIONS as readonly string[]).includes(data.region ?? "")) {
@@ -177,13 +215,7 @@ const childSchema = z
     dobDay: daySchema,
   })
   .superRefine((data, ctx) => {
-    if (!monthDayIsValid(data.dobMonth, data.dobDay)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["dobDay"],
-        message: "This day does not exist in the selected month",
-      });
-    }
+    checkBirthday(data.dobMonth, data.dobDay, ctx);
   });
 
 export const registrationSchema = z
@@ -205,8 +237,8 @@ export const registrationSchema = z
       const key = [
         normalizeNameKey(child.firstName),
         normalizeNameKey(child.lastName),
-        child.dobMonth,
-        child.dobDay,
+        child.dobMonth ?? "",
+        child.dobDay ?? "",
       ].join("|");
       if (seen.has(key)) {
         ctx.addIssue({
