@@ -66,17 +66,6 @@ export function ProfileView({
           <Row label="Registration status">
             <StatusBadge status={p.status} />
           </Row>
-          <Row label="On-site check-in">
-            {p.checkedIn ? (
-              <>
-                Checked in
-                {p.checkedInAt ? ` · ${formatDateTime(p.checkedInAt)}` : ""}
-                {p.checkedInBy ? ` · ${p.checkedInBy}` : ""}
-              </>
-            ) : (
-              "Not checked in"
-            )}
-          </Row>
           <Row label="Registered on">{formatDateTime(p.createdAt)}</Row>
           {p.updatedAt && (
             <Row label="Last edited">{formatDateTime(p.updatedAt)}</Row>
@@ -90,7 +79,11 @@ export function ProfileView({
           <Row label="First name">{formatName(p.firstName)}</Row>
           <Row label="Last name">{formatName(p.lastName)}</Row>
           <Row label="Phone number">
-            {p.phone ? formatPhoneLocal(p.phone) : "Not required for children"}
+            {p.phone
+              ? formatPhoneLocal(p.phone)
+              : p.type === "child"
+                ? "Not required for children"
+                : "Not provided"}
           </Row>
           <Row label="Email">{p.email ?? "Not supplied"}</Row>
           {p.type === "adult" && (
