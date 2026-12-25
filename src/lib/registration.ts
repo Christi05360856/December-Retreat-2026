@@ -92,18 +92,34 @@ export async function createRegistration(
     "adult",
     normalizeNameKey(guardian.firstName),
     normalizeNameKey(guardian.lastName),
-    guardian.phone,
+    /* Same key as before when a phone is given; name-only when it is not. */
+    guardian.phone ?? "",
   ]);
   const guardianLockRef = db.collection("uniques").doc(guardianLockId);
 
   const childLocks = children.map((child) => {
-    const id = lockId([
-      "child",
-      normalizeNameKey(child.firstName),
-      normalizeNameKey(child.lastName),
-      child.dobMonth,
-      child.dobDay,
-    ]);
+    /*
+      With a birthday the key is global, as before. Without one it is tied to
+      this guardian, so the same child cannot be entered twice by the same
+      parent, but different families can have a child with the same name.
+    */
+    const id = lockId(
+      child.dobMonth !== null && child.dobDay !== null
+        ? [
+            "child",
+            normalizeNameKey(child.firstName),
+            normalizeNameKey(child.lastName),
+            child.dobMonth,
+            child.dobDay,
+          ]
+        : [
+            "child",
+            normalizeNameKey(child.firstName),
+            normalizeNameKey(child.lastName),
+            "nodob",
+            guardianLockId,
+          ]
+    );
     return { id, ref: db.collection("uniques").doc(id) };
   });
 
